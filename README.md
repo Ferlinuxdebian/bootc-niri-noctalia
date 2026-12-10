@@ -47,7 +47,6 @@ Para preservar esse reaproveitamento, o `Containerfile` evita `dnf upgrade` comp
 | `config/nvidia/nvidia_packages` | Pacotes do driver NVIDIA instalados na imagem final |
 | `config/systemd/post-install.service` | Instala os Flatpaks iniciais; executado pelo timer após o graphical.target |
 | `config/systemd/post-install.timer` | Dispara a instalação dos Flatpaks 10 segundos após o graphical.target |
-| `config/systemd/ly@.service.d/10-selinux.conf` | Força o ly a rodar em `xdm_t`, garantindo leitura de `/etc/shadow` sob SELinux |
 | `config/system/vconsole.conf` | Configuração do TTY para pt-BR |
 | `config/system/locale.conf` | Configuração de localidade do sistema para pt-BR |
 | `config/system/zram-generator.conf` | Configura o zram com tamanho igual ao da RAM, usando o algoritmo de compressão zstd |
@@ -160,13 +159,29 @@ O `ly` precisa rodar no domínio `xdm_t` para conseguir ler `/etc/shadow` via
 PAM. O pacote `ly-selinux` fornece o módulo e o contexto `xdm_exec_t` para
 `/usr/bin/ly`, e a imagem valida no build que o módulo `ly` existe no store.
 
-Como o relabel feito por instaladores antigos pode rotular `/usr/bin/ly` como
-`bin_t`, a imagem instala
-[`config/systemd/ly@.service.d/10-selinux.conf`](config/systemd/ly@.service.d/10-selinux.conf),
-que força o serviço `ly@.service` a iniciar diretamente em
-`system_u:system_r:xdm_t:s0`. O contexto é permitido pela política base do
-Fedora (`init_t -> xdm_t`) e garante a autenticação mesmo se o rótulo do
-arquivo tiver sido sobrescrito pelo instalador.
+O problema clássico é o instalador relabelar `/usr/bin/ly` como `bin_t`. Aí o
+`agetty` (em `getty_t`) executa o ly sem a transição para `xdm_t`, e o PAM nega
+a senha correta sob enforcing. **Não force `xdm_t` no `ly@.service`**: o
+processo principal do serviço é o `agetty`, rotulado `getty_exec_t`, e `xdm_t`
+não tem permissão de executar `getty_exec_t` — o serviço falha com
+`status=203/EXEC`. O correto é garantir o rótulo do binário:
+
+```bash
+ls -Z /usr/bin/ly          # deve mostrar xdm_exec_t
+```
+
+Se estiver `bin_t`/`unlabeled_t`, relabele no sistema instalado:
+
+```bash
+sudo semodule -i /usr/share/selinux/packages/targeted/ly.pp   # se faltar o módulo
+sudo bootc usroverlay
+sudo restorecon -v /usr/bin/ly
+sudo systemctl restart ly@tty2.service
+```
+
+O `bootc usroverlay` é transitório. Para ficar permanente, um novo deployment
+(`sudo bootc upgrade`) é relabelado com a política do sistema, que já inclui o
+`ly`; instalações novas devem usar uma ISO gerada a partir da imagem atual.
 
 ## Comandos de Manutenção
 
