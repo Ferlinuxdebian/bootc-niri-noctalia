@@ -1,0 +1,17 @@
+# Pacotes necessário para o driver da nvidia
+#
+# nvidia-driver é necessário além das libs: ele fornece nvidia-suspend,
+# nvidia-resume, nvidia-hibernate e nvidia-powerd. O nvidia-kmod-common liga
+# NVreg_PreserveVideoMemoryAllocations=1, e sem esses serviços a VRAM é salva
+# mas não é restaurada, resultando em tela preta ao voltar da suspensão.
+nvidia-driver
+nvidia-gpu-firmware
+nvidia-modprobe
+opencl-filesystem
+libnvidia-cfg
+libnvidia-gpucomp
+libnvidia-ml
+nvidia-driver-cuda-libs
+nvidia-driver-libs
+nvidia-persistenced
+ocl-icd 

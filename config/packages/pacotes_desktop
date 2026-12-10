@@ -1,0 +1,21 @@
+# Pacotes de ambiente de desktop
+#
+# Não inclua gnome-initial-setup aqui: ele exige o gdm, e o preset do Fedora
+# (85-display-manager.preset) habilita o gdm.service. Com o gdm habilitado,
+# ele e o ly disputam o VT/DRM no boot. O gerenciador de login da imagem é o ly.
+niri
+noctalia
+wf-recorder
+slurp
+grim
+playerctl
+ly
+xwayland-satellite
+kitty
+xdg-desktop-portal-gnome
+xdg-desktop-portal-gtk
+wl-clipboard
+glycin-thumbnailer
+gnome-epub-thumbnailer
+papers-thumbnailer
+nautilus
