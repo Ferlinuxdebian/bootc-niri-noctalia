@@ -50,7 +50,6 @@ COPY --from=builder /etc/yum.repos.d/fedora-nvidia-580.repo \
     /run/kmod-out/kmod-nvidia*.rpm \
     /run/build-inputs/
 COPY config/nvidia/nvidia_packages \
-    config/nvidia/nvidia-dracut-initramfs.conf \
     config/packages/pacotes_necessarios \
     config/packages/pacotes_desktop \
     security/keys/RPM-GPG-KEY-slaanesh \
@@ -101,6 +100,10 @@ RUN export SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH}" && \
     dnf5 clean all && \
     rm -rfv /var/lib/dnf/* /var/log/* /tmp/* /var/tmp/*
 
+# Drop-in do dracut copiado só aqui: mudanças nele não invalidam o cache dos
+# passos pesados (NVIDIA/niri/pacotes), só o initramfs e as camadas seguintes.
+COPY config/nvidia/nvidia-dracut-initramfs.conf /run/build-inputs/
+
 # 4. Initramfs determinístico (após todos os pacotes e o kmod NVIDIA).
 # O nvidia-kmod-common instala /usr/lib/dracut/dracut.conf.d/99-nvidia.conf,
 # que OMITE os módulos nvidia do initramfs. Instalamos nosso drop-in em
@@ -131,13 +134,14 @@ RUN export SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH}" && \
     rm -rfv /var/log/* /tmp/* /var/tmp/*
 
 # Configurações finais e política de assinatura.
-# Ficam depois dos passos pesados para não invalidar o cache do NVIDIA/GNOME.
+# Ficam depois dos passos pesados para não invalidar o cache do NVIDIA/niri.
 COPY config/ /run/build-inputs/config/
 COPY security/ /run/build-inputs/security/
 
 # 5. Isola arquivos voláteis da base em uma camada própria no rechunk.
 # Eles mudam a cada rebuild da fedora-bootc (mesmo sem mudança de pacote) e,
-# sem isso, invalidam a camada do initramfs (~146 MB). O rechunk
+# sem isso, invalidam a camada do initramfs (que agora também carrega os
+# módulos NVIDIA e por isso ficou maior). O rechunk
 # (rpm-ostree build-chunked-oci) respeita o xattr user.component.
 RUN for p in \
       /usr/lib/sysimage/rpm-ostree-base-db \
@@ -167,7 +171,7 @@ RUN test -f /run/build-inputs/security/cosign.pub || \
     install -Dm644 /run/build-inputs/config/systemd/post-install.timer /usr/lib/systemd/system/post-install.timer && \
     install -Dm644 /run/build-inputs/security/policy.json /etc/containers/policy.json && \
     install -Dm644 /run/build-inputs/security/registries.d/ghcr.yaml /etc/containers/registries.d/ghcr.yaml && \
-    install -Dm644 /run/build-inputs/security/cosign.pub /etc/pki/containers/bootc-gnome.pub && \
+    install -Dm644 /run/build-inputs/security/cosign.pub /etc/pki/containers/bootc.pub && \
     mkdir -vp /var/opt /var/usrlocal && \
     rm -rfv /opt /usr/local && \
     ln -vrs /var/opt /opt && \

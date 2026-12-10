@@ -172,7 +172,7 @@ EOT
 
 ```bash
 sudo podman build -t localhost/bootc-generic-iso-f45:latest \
-  --build-arg CONTAINER_NAME=ghcr.io/ferlinuxdebian/bootc-gnome-minimal-f45:latest \
+  --build-arg CONTAINER_NAME=ghcr.io/ferlinuxdebian/bootc-niri-noctalia:latest \
   -f Containerfile .
 ```
 
@@ -242,14 +242,14 @@ e use `containers-storage:` no kickstart:
 
 ```dockerfile
 COPY <<EOT /usr/share/anaconda/interactive-defaults.ks
-bootc --source-imgref containers-storage:ghcr.io/ferlinuxdebian/bootc-gnome-minimal-f45:latest --target-imgref ghcr.io/ferlinuxdebian/bootc-gnome-minimal-f45:latest
+bootc --source-imgref containers-storage:ghcr.io/ferlinuxdebian/bootc-niri-noctalia:latest --target-imgref ghcr.io/ferlinuxdebian/bootc-niri-noctalia:latest
 EOT
 ```
 
 ```bash
 sudo image-builder build \
   --bootc-ref localhost/bootc-generic-iso-f45:latest \
-  --bootc-installer-payload-ref ghcr.io/ferlinuxdebian/bootc-gnome-minimal-f45:latest \
+  --bootc-installer-payload-ref ghcr.io/ferlinuxdebian/bootc-niri-noctalia:latest \
   --bootc-default-fs ext4 \
   bootc-generic-iso
 ```

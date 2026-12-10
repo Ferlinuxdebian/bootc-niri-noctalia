@@ -163,7 +163,7 @@ bootc status
 sudo bootc rollback
 
 # Migrar para esta imagem (primeira utilização)
-sudo bootc switch ghcr.io/ferlinuxdebian/bootc-gnome-minimal-f45:latest
+sudo bootc switch ghcr.io/ferlinuxdebian/bootc-niri-noctalia:latest
 ```
 
 ## Segurança e assinatura
@@ -183,7 +183,7 @@ git clone https://github.com/Ferlinuxdebian/anaconda-webui-bootc-installer.git
 cd anaconda-webui-bootc-installer
 
 # Gera a ISO a partir da imagem assinada publicada no GHCR
-sudo just build ghcr.io/ferlinuxdebian/bootc-gnome-minimal-f45:latest
+sudo just build ghcr.io/ferlinuxdebian/bootc-niri-noctalia:latest
 sudo just create-iso
 ```
 

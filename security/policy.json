@@ -9,7 +9,7 @@
       "ghcr.io/ferlinuxdebian/bootc-gnome-minimal-f45": [
         {
           "type": "sigstoreSigned",
-          "keyPath": "/etc/pki/containers/bootc-gnome.pub",
+          "keyPath": "/etc/pki/containers/bootc.pub",
           "signedIdentity": {
             "type": "matchRepository"
           }
@@ -18,7 +18,7 @@
       "ghcr.io/ferlinuxdebian/bootc-niri-noctalia": [
         {
           "type": "sigstoreSigned",
-          "keyPath": "/etc/pki/containers/bootc-gnome.pub",
+          "keyPath": "/etc/pki/containers/bootc.pub",
           "signedIdentity": {
             "type": "matchRepository"
           }

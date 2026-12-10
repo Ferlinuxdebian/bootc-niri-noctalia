@@ -13,7 +13,7 @@ on:
 
 env:
   REGISTRY: ghcr.io
-  IMAGE_NAME: ferlinuxdebian/bootc-gnome-minimal-f45
+  IMAGE_NAME: ferlinuxdebian/bootc-niri-noctalia
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 jobs:
