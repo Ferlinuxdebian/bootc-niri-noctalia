@@ -177,6 +177,13 @@ RUN test -f /run/build-inputs/security/cosign.pub || \
     install -Dm644 /run/build-inputs/security/registries.d/ghcr.yaml /etc/containers/registries.d/ghcr.yaml && \
     install -Dm644 /run/build-inputs/security/cosign.pub /etc/pki/containers/bootc.pub && \
     sed -i 's#^session_log = .*#session_log = null#' /etc/ly/config.ini && \
+    sed -i \
+      -e 's#^\(-auth *optional *\)pam_gnome_keyring\.so#\1pam_oo7.so#' \
+      -e 's#^\(-password *optional *\)pam_gnome_keyring\.so.*#\1pam_oo7.so#' \
+      -e 's#^\(-session *optional *\)pam_gnome_keyring\.so.*#\1pam_oo7.so auto_start#' \
+      /etc/pam.d/ly && \
+    grep -q 'pam_oo7\.so' /etc/pam.d/ly || \
+      { echo "ERRO: pam_oo7 não configurado no PAM do ly"; exit 1; } && \
     if [ -f /usr/share/selinux/packages/targeted/ly.pp ]; then \
       semodule -n -s targeted -X 200 -i /usr/share/selinux/packages/targeted/ly.pp || \
         { echo "ERRO: falha ao instalar a política SELinux do ly"; exit 1; }; \
@@ -188,6 +195,7 @@ RUN test -f /run/build-inputs/security/cosign.pub || \
     ln -vrs /var/opt /opt && \
     ln -vrs /var/usrlocal /usr/local && \
     systemctl enable post-install.timer spice-vdagentd.service && \
+    systemctl --global enable oo7-daemon.service && \
     systemctl enable ly@tty2.service && \
     systemctl disable getty@tty2.service && \
     systemctl mask systemd-remount-fs.service akmods-keygen@akmods-keygen.service && \
