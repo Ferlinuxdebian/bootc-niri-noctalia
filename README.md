@@ -47,6 +47,7 @@ Para preservar esse reaproveitamento, o `Containerfile` evita `dnf upgrade` comp
 | `config/nvidia/nvidia_packages` | Pacotes do driver NVIDIA instalados na imagem final |
 | `config/systemd/post-install.service` | Instala os Flatpaks iniciais; executado pelo timer após o graphical.target |
 | `config/systemd/post-install.timer` | Dispara a instalação dos Flatpaks 10 segundos após o graphical.target |
+| `config/systemd/ly@.service.d/10-selinux.conf` | Força o ly a rodar em `xdm_t`, garantindo leitura de `/etc/shadow` sob SELinux |
 | `config/system/vconsole.conf` | Configuração do TTY para pt-BR |
 | `config/system/locale.conf` | Configuração de localidade do sistema para pt-BR |
 | `config/system/zram-generator.conf` | Configura o zram com tamanho igual ao da RAM, usando o algoritmo de compressão zstd |
@@ -152,6 +153,20 @@ Além disso, `config/nvidia/50-niri-application-profile.json` é instalado em
 `/etc/nvidia/nvidia-application-profiles-rc.d/` com o ajuste recomendado pela
 documentação do niri para NVIDIA (`GLVidHeapReuseRatio = 0`), que evita o
 compositor acumular cerca de 1 GB de VRAM.
+
+## SELinux e o login do ly
+
+O `ly` precisa rodar no domínio `xdm_t` para conseguir ler `/etc/shadow` via
+PAM. O pacote `ly-selinux` fornece o módulo e o contexto `xdm_exec_t` para
+`/usr/bin/ly`, e a imagem valida no build que o módulo `ly` existe no store.
+
+Como o relabel feito por instaladores antigos pode rotular `/usr/bin/ly` como
+`bin_t`, a imagem instala
+[`config/systemd/ly@.service.d/10-selinux.conf`](config/systemd/ly@.service.d/10-selinux.conf),
+que força o serviço `ly@.service` a iniciar diretamente em
+`system_u:system_r:xdm_t:s0`. O contexto é permitido pela política base do
+Fedora (`init_t -> xdm_t`) e garante a autenticação mesmo se o rótulo do
+arquivo tiver sido sobrescrito pelo instalador.
 
 ## Comandos de Manutenção
 
