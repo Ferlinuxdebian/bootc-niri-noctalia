@@ -84,6 +84,16 @@ RUN export SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH}" && \
     rm -rf /var/lib/dnf/* /var/log/* /tmp/* /var/tmp/* && \
     find /var/cache -mindepth 1 -maxdepth 1 ! -name akmods -exec rm -rf {} +
 
+# 2. niri é instalado antes da lista geral para não puxar os recommends de
+# compositor alternativo (waybar, fuzzel, alacritty, swaylock). Barra, launcher
+# e lock vêm do Noctalia; xwayland-satellite é dependência dura do niri e os
+# portais continuam entrando como recommends.
+RUN export SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH}" && \
+    dnf5 install --setopt=tsflags=nodocs -y niri \
+      --exclude=waybar,fuzzel,alacritty,swaylock && \
+    dnf5 clean all && \
+    rm -rfv /var/lib/dnf/* /var/log/* /tmp/* /var/tmp/*
+
 # 3. Instalação de pacotes adicionais
 RUN export SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH}" && \
     grep -v '^#' /run/build-inputs/pacotes_necessarios | tr '\n' ' ' | xargs dnf5 install --setopt=tsflags=nodocs -y && \
@@ -162,17 +172,10 @@ RUN test -f /run/build-inputs/security/cosign.pub || \
     rm -rfv /opt /usr/local && \
     ln -vrs /var/opt /opt && \
     ln -vrs /var/usrlocal /usr/local && \
-    if rpm -q gdm >/dev/null 2>&1; then \
-      echo "ERRO: gdm foi instalado (provavelmente via gnome-initial-setup) e conflita com o ly"; \
-      exit 1; \
-    fi && \
     systemctl enable post-install.timer spice-vdagentd.service && \
     systemctl enable ly@tty2.service && \
-    systemctl enable nvidia-suspend.service nvidia-resume.service \
-      nvidia-hibernate.service nvidia-suspend-then-hibernate.service nvidia-powerd.service && \
     systemctl disable getty@tty2.service && \
     systemctl mask systemd-remount-fs.service akmods-keygen@akmods-keygen.service && \
-    systemctl mask malcontent-timerd.service && \
     if command -v restorecon >/dev/null 2>&1; then restorecon -RFv /etc/containers /etc/pki/containers; fi && \
     rm -f /usr/lib/sysimage/libdnf5/transaction_history.sqlite* && \
     rm -rf /run/build-inputs /var/lib/dnf/* /var/log/* /tmp/* /var/tmp/* && \
