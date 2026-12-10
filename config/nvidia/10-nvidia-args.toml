@@ -1,11 +1,6 @@
 kargs = [
   "rd.driver.blacklist=nouveau,nova_core",
   "modprobe.blacklist=nouveau,nova_core",
-  # KMS explícito para o nvidia_drm entrar já no initramfs. O fbdev=1 é o que
-  # fornece o console virtual (VT) usado pelo greeter TUI do ly; sem ele o
-  # simpledrm pode continuar dono do framebuffer e a tela fica corrompida.
-  "nvidia-drm.modeset=1",
-  "nvidia-drm.fbdev=1",
   "vconsole.keymap=br",
   "rootflags=compress=zstd:1"
 ]

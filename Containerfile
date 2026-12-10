@@ -100,37 +100,13 @@ RUN export SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH}" && \
     dnf5 clean all && \
     rm -rfv /var/lib/dnf/* /var/log/* /tmp/* /var/tmp/*
 
-# Drop-in do dracut copiado só aqui: mudanças nele não invalidam o cache dos
-# passos pesados (NVIDIA/niri/pacotes), só o initramfs e as camadas seguintes.
-COPY config/nvidia/nvidia-dracut-initramfs.conf /run/build-inputs/
-
-# 4. Initramfs determinístico (após todos os pacotes e o kmod NVIDIA).
-# O nvidia-kmod-common instala /usr/lib/dracut/dracut.conf.d/99-nvidia.conf,
-# que OMITE os módulos nvidia do initramfs. Instalamos nosso drop-in em
-# /etc/dracut.conf.d para reinseri-los via force_drivers: sem isso o console
-# (usado pelo ly, um greeter TUI) fica no simpledrm até o meio do boot e a
-# troca para o nvidia-drm deixa a tela preta/corrompida.
-# Sem o initramfs determinístico, ele muda a cada rebuild mesmo quando o
-# kernel não muda, gerando centenas de MB de download por upgrade (o tamanho
-# cresce um pouco mais agora que os módulos NVIDIA fazem parte dele).
+# 4. Initramfs determinístico (sem os módulos NVIDIA, que carregam depois do
+# switch_root; o ly funciona no console/simpledrm até lá). Sem este passo, o
+# initramfs herdado da base muda a cada rebuild mesmo quando o kernel não muda.
 RUN export SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH}" && \
     kver="$(rpm -q kernel-core --queryformat '%{VERSION}-%{RELEASE}.%{ARCH}')" && \
-    install -Dm644 /run/build-inputs/nvidia-dracut-initramfs.conf \
-      /etc/dracut.conf.d/90-nvidia-initramfs.conf && \
-    kmod="$(find "/usr/lib/modules/${kver}" -name 'nvidia.ko*' -print -quit 2>/dev/null)" && \
-    test -n "$kmod" || { echo "ERRO: kmod NVIDIA não corresponde ao kernel ${kver}"; exit 1; } && \
-    nvver="$(rpm -q --qf '%{VERSION}' nvidia-kmod-common)" && \
-    modver="$(modinfo -F version "$kmod" 2>/dev/null)" && \
-    test "$modver" = "$nvver" || \
-      { echo "ERRO: kmod NVIDIA ${modver} difere do userspace ${nvver}"; exit 1; } && \
-    depmod -a "$kver" && \
     dracut --force --reproducible --no-hostonly \
       --kver "$kver" "/usr/lib/modules/${kver}/initramfs.img" && \
-    if command -v lsinitrd >/dev/null 2>&1; then \
-      lsinitrd "/usr/lib/modules/${kver}/initramfs.img" > /tmp/initramfs.list && \
-        grep -qE 'nvidia(_drm|_modeset|_uvm)?\.ko' /tmp/initramfs.list || \
-        { echo "ERRO: módulos NVIDIA ausentes do initramfs"; exit 1; }; \
-    fi && \
     rm -rfv /var/log/* /tmp/* /var/tmp/*
 
 # Configurações finais e política de assinatura.
@@ -140,8 +116,7 @@ COPY security/ /run/build-inputs/security/
 
 # 5. Isola arquivos voláteis da base em uma camada própria no rechunk.
 # Eles mudam a cada rebuild da fedora-bootc (mesmo sem mudança de pacote) e,
-# sem isso, invalidam a camada do initramfs (que agora também carrega os
-# módulos NVIDIA e por isso ficou maior). O rechunk
+# sem isso, invalidam a camada do initramfs. O rechunk
 # (rpm-ostree build-chunked-oci) respeita o xattr user.component.
 RUN for p in \
       /usr/lib/sysimage/rpm-ostree-base-db \

@@ -10,7 +10,7 @@ Para preservar esse reaproveitamento, o `Containerfile` evita `dnf upgrade` comp
 
 - **Base:** [fedora-bootc](https://quay.io/repository/fedora/fedora-bootc) (Imagem OCI inicializável Oficial do projeto Fedora)
 - **Interface:** niri (Wayland) + Noctalia Shell; login via ly em `tty2`
-- **Drivers:** Nvidia via repositório Negativo17, incluídos na imagem e no initramfs
+- **Drivers:** Nvidia via repositório Negativo17, incluídos na imagem; os módulos carregam depois do `switch_root` (não vão no initramfs)
 - **Automação:** GitHub Actions com build diário às 01h16 (horário de Brasília)
 
 ## Estrutura de Arquivos
@@ -19,7 +19,7 @@ Para preservar esse reaproveitamento, o `Containerfile` evita `dnf upgrade` comp
 .
 ├── Containerfile                 # build da imagem
 ├── config/
-│   ├── nvidia/                   # driver NVIDIA (kargs, initramfs, perfil e pacotes)
+│   ├── nvidia/                   # driver NVIDIA (kargs, perfil e pacotes)
 │   ├── packages/                 # listas de pacotes do sistema e do desktop
 │   ├── system/                   # locale, vconsole e zram
 │   ├── systemd/                  # unidades systemd
@@ -41,8 +41,7 @@ Para preservar esse reaproveitamento, o `Containerfile` evita `dnf upgrade` comp
 | `config/packages/pacotes_desktop` | Lista de pacotes relacionados à interface gráfica (niri, Noctalia, ly e afins) |
 | `config/packages/pacotes_necessarios` | Lista de pacotes essenciais ao sistema, acrescida de pacotes de escolha pessoal |
 | `.github/workflows` | Arquivo `.yml` responsável pelo build automático via GitHub Actions |
-| `config/nvidia/10-nvidia-args.toml` | Kargs do bootc: blacklist de `nouveau`/`nova_core` e KMS (`nvidia-drm`) para o console e o ly |
-| `config/nvidia/nvidia-dracut-initramfs.conf` | Reinsere os módulos NVIDIA no initramfs (o pacote da NVIDIA os omite por padrão) |
+| `config/nvidia/10-nvidia-args.toml` | Kargs do bootc: blacklist de `nouveau`/`nova_core`, keymap e compressão |
 | `config/nvidia/50-niri-application-profile.json` | Perfil do driver que limita o pool de buffers do niri e evita ~1 GB de VRAM |
 | `config/nvidia/nvidia_packages` | Pacotes do driver NVIDIA instalados na imagem final |
 | `config/systemd/post-install.service` | Instala os Flatpaks iniciais; executado pelo timer após o graphical.target |
@@ -112,41 +111,21 @@ pacote mudou, o build aplica três mecanismos:
 - **Cache do akmods**: o workflow restaura `/var/cache/akmods` e o `akmods` roda
   sem `--force`, reaproveitando o kmod NVIDIA do mesmo kernel/driver.
 
-## NVIDIA no initramfs e o login pelo ly
+## NVIDIA e o login pelo ly
 
 O `nvidia-kmod-common` do Negativo17 instala
-`/usr/lib/dracut/dracut.conf.d/99-nvidia.conf` com:
+`/usr/lib/dracut/dracut.conf.d/99-nvidia.conf`, que mantém os módulos NVIDIA
+fora do initramfs por padrão.
 
-```text
-omit_drivers+=" nvidia nvidia_drm nvidia_modeset nvidia_peermem nvidia_uvm "
-```
-
-Ou seja, **por padrão o driver fica fora do initramfs**. Isso é aceitável em
-servidores, mas aqui o `ly` é um greeter TUI rodando no console virtual: o boot
-ficaria no `simpledrm`/`efifb` e a troca para o `nvidia-drm` no meio do caminho
-deixa a tela preta, tremendo ou corrompida.
-
-A imagem corrige isso com
-[`config/nvidia/nvidia-dracut-initramfs.conf`](config/nvidia/nvidia-dracut-initramfs.conf),
-instalado em `/etc/dracut.conf.d/90-nvidia-initramfs.conf`. O dracut remove de
-`omit_drivers` qualquer módulo listado em `force_drivers`, então o KMS da NVIDIA
-passa a carregar ainda no initramfs (via `rd.driver.pre`) e o console do `ly`
-já nasce no framebuffer correto.
+A imagem **não** força esses módulos no initramfs: o `ly` roda no console com
+`simpledrm`/`efifb` e o `nvidia-drm` carrega depois do `switch_root`. Isso
+deixa o initramfs bem menor e reduz o download dos upgrades.
 
 Os kargs do bootc em
 [`config/nvidia/10-nvidia-args.toml`](config/nvidia/10-nvidia-args.toml)
-complementam a configuração:
-
-- `nvidia-drm.modeset=1`: habilita KMS (também definido em
-  `/etc/modprobe.d/nvidia-modeset.conf`);
-- `nvidia-drm.fbdev=1`: fornece o console virtual usado pelo greeter TUI do
-  `ly`, evitando que o `simpledrm` permaneça com o framebuffer;
-- `rd.driver.blacklist=nouveau,nova_core` e `modprobe.blacklist=nouveau,nova_core`:
-  impedem o `nouveau`/`nova` de disputar a GPU.
-
-O build valida duas coisas antes de terminar: que existe `nvidia.ko` para o
-kernel instalado (evita imagem com kmod de outro kernel) e que o initramfs
-gerado contém os módulos `nvidia*.ko` (quando `lsinitrd` está disponível).
+mantêm apenas o blacklist do `nouveau`/`nova_core` (além de `vconsole.keymap`
+e `rootflags`). O `nvidia-drm` usa os padrões do driver, que já habilitam
+`modeset`/`fbdev`.
 
 Além disso, `config/nvidia/50-niri-application-profile.json` é instalado em
 `/etc/nvidia/nvidia-application-profiles-rc.d/` com o ajuste recomendado pela
