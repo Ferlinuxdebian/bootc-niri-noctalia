@@ -158,6 +158,10 @@ RUN for p in \
 # 6. Configurações, links do sistema e política de assinatura
 # Também remove o histórico do dnf5: os arquivos WAL/SHM mudam a cada build e
 # invalidam uma camada inteira de ~52 MB. O bootc não usa esse histórico.
+#
+# O ly grava o session_log no home enquanto o processo pai ainda está em xdm_t,
+# e a política do Fedora nega xdm_t write user_home_t. Sem desativar o log, o
+# login autentica mas a sessão fecha em seguida (AVC em ly-session.log).
 RUN test -f /run/build-inputs/security/cosign.pub || \
       { echo "ERRO: crie security/cosign.pub com 'cosign generate-key-pair'"; exit 1; } && \
     install -Dm644 /run/build-inputs/config/nvidia/10-nvidia-args.toml /usr/lib/bootc/kargs.d/10-nvidia-args.toml && \
@@ -172,6 +176,7 @@ RUN test -f /run/build-inputs/security/cosign.pub || \
     install -Dm644 /run/build-inputs/security/policy.json /etc/containers/policy.json && \
     install -Dm644 /run/build-inputs/security/registries.d/ghcr.yaml /etc/containers/registries.d/ghcr.yaml && \
     install -Dm644 /run/build-inputs/security/cosign.pub /etc/pki/containers/bootc.pub && \
+    sed -i 's#^session_log = .*#session_log = null#' /etc/ly/config.ini && \
     if [ -f /usr/share/selinux/packages/targeted/ly.pp ]; then \
       semodule -n -s targeted -X 200 -i /usr/share/selinux/packages/targeted/ly.pp || \
         { echo "ERRO: falha ao instalar a política SELinux do ly"; exit 1; }; \

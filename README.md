@@ -183,6 +183,11 @@ O `bootc usroverlay` é transitório. Para ficar permanente, um novo deployment
 (`sudo bootc upgrade`) é relabelado com a política do sistema, que já inclui o
 `ly`; instalações novas devem usar uma ISO gerada a partir da imagem atual.
 
+O build também desativa o log de sessão do ly (`session_log = null`). O ly grava
+`~/.local/state/ly-session.log` enquanto o processo pai ainda está em `xdm_t`, e
+a política do Fedora nega `write` em `user_home_t`; sem isso o login autentica e
+a sessão é fechada logo em seguida (AVC em `ly-session.log`).
+
 ## Comandos de Manutenção
 
 ```bash
