@@ -151,6 +151,13 @@ RUN test -f /run/build-inputs/security/cosign.pub || \
     install -Dm644 /run/build-inputs/security/policy.json /etc/containers/policy.json && \
     install -Dm644 /run/build-inputs/security/registries.d/ghcr.yaml /etc/containers/registries.d/ghcr.yaml && \
     install -Dm644 /run/build-inputs/security/cosign.pub /etc/pki/containers/bootc.pub && \
+    install -Dm644 /run/build-inputs/config/skel/.config/niri/config.kdl /etc/skel/.config/niri/config.kdl && \
+    install -Dm644 /run/build-inputs/config/skel/.config/kitty/kitty.conf /etc/skel/.config/kitty/kitty.conf && \
+    install -Dm644 /run/build-inputs/config/skel/.config/kitty/current-theme.conf /etc/skel/.config/kitty/current-theme.conf && \
+    install -Dm755 /run/build-inputs/config/skel/bin/record-area.sh /etc/skel/bin/record-area.sh && \
+    install -Dm644 /run/build-inputs/config/kitty/fedora_logo_ajustada.png /usr/share/kitty/fedora_logo_ajustada.png && \
+    install -Dm644 /run/build-inputs/config/skel/.config/kitty/kitty.conf /etc/xdg/kitty/kitty.conf && \
+    install -Dm644 /run/build-inputs/config/skel/.config/kitty/current-theme.conf /etc/xdg/kitty/current-theme.conf && \
     sed -i 's#^session_log = .*#session_log = null#' /etc/ly/config.ini && \
     sed -i \
       -e 's#^\(-auth *optional *\)pam_gnome_keyring\.so#\1pam_oo7.so#' \
