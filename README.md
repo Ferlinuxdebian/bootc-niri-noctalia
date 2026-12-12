@@ -47,7 +47,7 @@ Para preservar esse reaproveitamento, o `Containerfile` evita `dnf upgrade` comp
 | `config/packages/pacotes_necessarios` | Lista de pacotes essenciais ao sistema, acrescida de pacotes de escolha pessoal |
 | `.github/workflows` | Arquivo `.yml` responsável pelo build automático via GitHub Actions |
 | `config/greetd/greetd.toml` | Configuração do greetd: VT 2 e `noctalia-greeter-session` como sessão padrão |
-| `config/noctalia-greeter/greeter.toml` | Padrão do Noctalia Greeter (tema Noctalia, wallpaper, teclado `br`, sessão Niri) |
+| `config/noctalia-greeter/greeter.toml` | Padrão do Noctalia Greeter (sessão Niri, teclado `br` e relógio; aparência via Sync do Noctalia) |
 | `config/tmpfiles.d/99-noctalia-greeter-config.conf` | Materializa o `greeter.toml` em `/var/lib/noctalia-greeter` no primeiro boot |
 | `config/yum.repos.d/fernando-debian-noctalia-greeter.repo` | Copr do `noctalia-greeter` |
 | `config/nvidia/10-nvidia-args.toml` | Kargs do bootc: blacklist de `nouveau`/`nova_core`, keymap e compressão |
@@ -141,6 +141,31 @@ Além disso, `config/nvidia/50-niri-application-profile.json` é instalado em
 `/etc/nvidia/nvidia-application-profiles-rc.d/` com o ajuste recomendado pela
 documentação do niri para NVIDIA (`GLVidHeapReuseRatio = 0`), que evita o
 compositor acumular cerca de 1 GB de VRAM.
+
+## Aparência do Noctalia Greeter
+
+O `greeter.toml` da imagem **não** fixa paleta nem wallpaper. A aparência é
+sincronizada do Noctalia Shell para o greeter:
+
+1. No Noctalia: **Settings → Security → Noctalia Greeter → Sync Now**.
+2. Opcional: ative **Auto-Sync Greeter** para sincronizar quando o wallpaper,
+   a paleta, o tema ou a fonte mudarem.
+
+O sync grava `sync.toml` e os wallpapers em `/var/lib/noctalia-greeter/`; o
+`greeter.toml` só define sessão, teclado e relógio. O helper
+`noctalia-greeter-apply-appearance` e a ação Polkit vêm no pacote
+`noctalia-greeter`; o agente Polkit do Noctalia já está habilitado na imagem.
+
+Se quiser sync sem prompt de senha:
+
+```bash
+sudo noctalia-greeter passwordless-sync enable fernando
+```
+
+(ou mantenha o prompt normal). Em instalações onde
+`/var/lib/noctalia-greeter/greeter.toml` já existe com aparência fixa, remova as
+seções `[appearance]`/`[appearance.wallpaper]` desse arquivo; o tmpfiles só
+cria o arquivo se ele ainda não existir.
 
 ## SELinux e o login
 
