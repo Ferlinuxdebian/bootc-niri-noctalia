@@ -5,6 +5,7 @@
 # ele e o greetd disputam o VT/DRM no boot. O gerenciador de login da imagem é
 # o greetd com o Noctalia Greeter.
 noctalia
+umbriel
 # Secret Service do Fedora 45 (substitui o gnome-keyring).
 # O PAM do greetd já inclui pam_oo7 para desbloquear o keyring no login.
 oo7-daemon

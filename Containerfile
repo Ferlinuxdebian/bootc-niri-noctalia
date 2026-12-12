@@ -53,6 +53,7 @@ COPY config/nvidia/nvidia_packages \
     config/packages/pacotes_necessarios \
     config/packages/pacotes_desktop \
     config/yum.repos.d/fernando-debian-noctalia-greeter.repo \
+    config/yum.repos.d/fernando-debian-umbriel.repo \
     security/keys/RPM-GPG-KEY-slaanesh \
     /run/build-inputs/
 
@@ -68,11 +69,16 @@ COPY config/nvidia/nvidia_packages \
 RUN export SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH}" && \
     mv /run/build-inputs/fedora-nvidia-580.repo /etc/yum.repos.d/ && \
     install -Dm644 /run/build-inputs/fernando-debian-noctalia-greeter.repo /etc/yum.repos.d/ && \
+    install -Dm644 /run/build-inputs/fernando-debian-umbriel.repo /etc/yum.repos.d/ && \
     curl --fail --silent --show-error --location --retry 3 \
       --output /tmp/noctalia-greeter.pub \
       https://download.copr.fedorainfracloud.org/results/fernando-debian/noctalia-greeter/pubkey.gpg && \
     rpm --import /tmp/noctalia-greeter.pub && \
-    rm -f /tmp/noctalia-greeter.pub && \
+    curl --fail --silent --show-error --location --retry 3 \
+      --output /tmp/umbriel.pub \
+      https://download.copr.fedorainfracloud.org/results/fernando-debian/umbriel/pubkey.gpg && \
+    rpm --import /tmp/umbriel.pub && \
+    rm -f /tmp/noctalia-greeter.pub /tmp/umbriel.pub && \
     rpm --import /run/build-inputs/RPM-GPG-KEY-slaanesh && \
     dnf5 -y upgrade --refresh 'kernel*' && \
     kver="$(rpm -q kernel-core --queryformat '%{VERSION}-%{RELEASE}.%{ARCH}')" && \
@@ -89,16 +95,6 @@ RUN export SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH}" && \
     dnf5 clean all && \
     rm -rf /var/lib/dnf/* /var/log/* /tmp/* /var/tmp/* && \
     find /var/cache -mindepth 1 -maxdepth 1 ! -name akmods -exec rm -rf {} +
-
-# 2. niri é instalado antes da lista geral para não puxar os recommends de
-# compositor alternativo (waybar, fuzzel, alacritty, swaylock). Barra, launcher
-# e lock vêm do Noctalia; xwayland-satellite é dependência dura do niri e os
-# portais continuam entrando como recommends.
-RUN export SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH}" && \
-    dnf5 install --setopt=tsflags=nodocs -y niri \
-      --exclude=waybar,fuzzel,alacritty,swaylock && \
-    dnf5 clean all && \
-    rm -rfv /var/lib/dnf/* /var/log/* /tmp/* /var/tmp/*
 
 # 3. Instalação de pacotes adicionais
 RUN export SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH}" && \
@@ -117,7 +113,7 @@ RUN export SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH}" && \
     rm -rfv /var/log/* /tmp/* /var/tmp/*
 
 # Configurações finais e política de assinatura.
-# Ficam depois dos passos pesados para não invalidar o cache do NVIDIA/niri.
+# Ficam depois dos passos pesados para não invalidar o cache do NVIDIA/pacotes.
 COPY config/ /run/build-inputs/config/
 COPY security/ /run/build-inputs/security/
 
@@ -143,8 +139,6 @@ RUN for p in \
 RUN test -f /run/build-inputs/security/cosign.pub || \
       { echo "ERRO: crie security/cosign.pub com 'cosign generate-key-pair'"; exit 1; } && \
     install -Dm644 /run/build-inputs/config/nvidia/10-nvidia-args.toml /usr/lib/bootc/kargs.d/10-nvidia-args.toml && \
-    install -Dm644 /run/build-inputs/config/nvidia/50-niri-application-profile.json \
-      /etc/nvidia/nvidia-application-profiles-rc.d/50-niri.json && \
     install -Dm644 /run/build-inputs/config/system/locale.conf /etc/locale.conf && \
     install -Dm644 /run/build-inputs/config/system/vconsole.conf /etc/vconsole.conf && \
     install -Dm644 /run/build-inputs/config/system/zram-generator.conf /etc/systemd/zram-generator.conf && \
@@ -154,10 +148,11 @@ RUN test -f /run/build-inputs/security/cosign.pub || \
     install -Dm644 /run/build-inputs/security/policy.json /etc/containers/policy.json && \
     install -Dm644 /run/build-inputs/security/registries.d/ghcr.yaml /etc/containers/registries.d/ghcr.yaml && \
     install -Dm644 /run/build-inputs/security/cosign.pub /etc/pki/containers/bootc.pub && \
-    install -Dm644 /run/build-inputs/config/skel/.config/niri/config.kdl /etc/skel/.config/niri/config.kdl && \
+    install -Dm644 /run/build-inputs/config/skel/.config/umbriel/umbriel.toml /etc/skel/.config/umbriel/config.toml && \
     install -Dm644 /run/build-inputs/config/skel/.config/kitty/kitty.conf /etc/skel/.config/kitty/kitty.conf && \
     install -Dm644 /run/build-inputs/config/skel/.config/kitty/current-theme.conf /etc/skel/.config/kitty/current-theme.conf && \
     install -Dm755 /run/build-inputs/config/skel/bin/record-area.sh /etc/skel/bin/record-area.sh && \
+    install -Dm755 /run/build-inputs/config/skel/bin/record-area.sh /usr/local/bin/record-area.sh && \
     install -Dm644 /run/build-inputs/config/kitty/fedora_logo_ajustada.png /usr/share/kitty/fedora_logo_ajustada.png && \
     install -Dm644 /run/build-inputs/config/skel/.config/kitty/kitty.conf /etc/xdg/kitty/kitty.conf && \
     install -Dm644 /run/build-inputs/config/skel/.config/kitty/current-theme.conf /etc/xdg/kitty/current-theme.conf && \
