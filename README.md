@@ -46,7 +46,7 @@ Para preservar esse reaproveitamento, o `Containerfile` evita `dnf upgrade` comp
 | `config/packages/pacotes_desktop` | Lista de pacotes relacionados à interface gráfica (niri, Noctalia, greetd e afins) |
 | `config/packages/pacotes_necessarios` | Lista de pacotes essenciais ao sistema, acrescida de pacotes de escolha pessoal |
 | `.github/workflows` | Arquivo `.yml` responsável pelo build automático via GitHub Actions |
-| `config/greetd/config.toml` | Configuração do greetd: VT 2 e `noctalia-greeter-session` como sessão padrão |
+| `config/greetd/greetd.toml` | Configuração do greetd: VT 2 e `noctalia-greeter-session` como sessão padrão |
 | `config/noctalia-greeter/greeter.toml` | Padrão do Noctalia Greeter (tema Noctalia, wallpaper, teclado `br`, sessão Niri) |
 | `config/tmpfiles.d/99-noctalia-greeter-config.conf` | Materializa o `greeter.toml` em `/var/lib/noctalia-greeter` no primeiro boot |
 | `config/yum.repos.d/fernando-debian-noctalia-greeter.repo` | Copr do `noctalia-greeter` |

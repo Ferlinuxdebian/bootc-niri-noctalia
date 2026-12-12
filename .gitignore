@@ -7,4 +7,4 @@ cosign.key
 output/
 
 # Kickstart local (pode conter senhas)
-config.toml
+/config.toml

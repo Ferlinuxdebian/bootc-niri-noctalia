@@ -161,7 +161,7 @@ RUN test -f /run/build-inputs/security/cosign.pub || \
     install -Dm644 /run/build-inputs/config/kitty/fedora_logo_ajustada.png /usr/share/kitty/fedora_logo_ajustada.png && \
     install -Dm644 /run/build-inputs/config/skel/.config/kitty/kitty.conf /etc/xdg/kitty/kitty.conf && \
     install -Dm644 /run/build-inputs/config/skel/.config/kitty/current-theme.conf /etc/xdg/kitty/current-theme.conf && \
-    install -Dm644 /run/build-inputs/config/greetd/config.toml /etc/greetd/config.toml && \
+    install -Dm644 /run/build-inputs/config/greetd/greetd.toml /etc/greetd/config.toml && \
     install -Dm644 /run/build-inputs/config/noctalia-greeter/greeter.toml /usr/share/noctalia-greeter/greeter.toml && \
     install -Dm644 /run/build-inputs/config/tmpfiles.d/99-noctalia-greeter-config.conf /usr/lib/tmpfiles.d/99-noctalia-greeter-config.conf && \
     usermod -aG video,input,render greetd && \
