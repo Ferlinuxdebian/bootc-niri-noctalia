@@ -1,0 +1,665 @@
+// Esta configuração usa o formato KDL: https://kdl.dev
+// "/-" comenta o nó seguinte.
+// Consulte o wiki para ver uma descrição completa da configuração:
+// https://niri-wm.github.io/niri/Configuration:-Introduction
+
+// Configuração dos dispositivos de entrada.
+// Consulte a lista completa de opções no wiki:
+// https://niri-wm.github.io/niri/Configuration:-Input
+input {
+    keyboard {
+        xkb {
+            // Você pode definir regras, modelo, layout, variante e opções.
+            // Para mais informações, consulte xkeyboard-config(7).
+
+            // Por exemplo:
+            // layout "us,ru"
+            // options "grp:win_space_toggle,compose:ralt,ctrl:nocaps"
+
+            // Se esta seção estiver vazia, o niri buscará as configurações xkb
+            // em org.freedesktop.locale1. Você pode controlá-las usando
+            // localectl set-x11-keymap.
+        }
+
+        // Ativa o numlock na inicialização; omitir esta configuração o desativa.
+        numlock
+    }
+
+    // As próximas seções incluem configurações do libinput.
+    // Omitir configurações as desativa ou mantém seus valores padrão.
+    // Todas as configurações comentadas aqui são exemplos, não padrões.
+    touchpad {
+        // off
+        tap
+        // dwt
+        // dwtp
+        // drag false
+        // drag-lock
+        natural-scroll
+        // accel-speed 0.2
+        // accel-profile "flat"
+        // scroll-method "two-finger"
+        // disabled-on-external-mouse
+    }
+
+    mouse {
+        // off
+        // natural-scroll
+        // accel-speed 0.2
+        // accel-profile "flat"
+        // scroll-method "no-scroll"
+    }
+
+    trackpoint {
+        // off
+        // natural-scroll
+        // accel-speed 0.2
+        // accel-profile "flat"
+        // scroll-method "on-button-down"
+        // scroll-button 273
+        // scroll-button-lock
+        // middle-emulation
+    }
+
+    // Remova o comentário desta linha para fazer o mouse ir ao centro das janelas recém-focadas.
+    // warp-mouse-to-focus
+
+    // Foca janelas e saídas automaticamente ao mover o mouse para dentro delas.
+    // Definir max-scroll-amount="0%" faz isso funcionar apenas em janelas já totalmente visíveis.
+    // focus-follows-mouse max-scroll-amount="0%"
+}
+
+// Você pode configurar saídas pelo nome, que pode ser encontrado
+// executando `niri msg outputs` dentro de uma instância do niri.
+// O monitor integrado do notebook geralmente se chama "eDP-1".
+// Encontre mais informações no wiki:
+// https://niri-wm.github.io/niri/Configuration:-Outputs
+// Lembre-se de remover o comentário do nó removendo "/-"!
+/-output "eDP-1" {
+    // Remova o comentário desta linha para desativar esta saída.
+    // off
+
+    // Resolução e, opcionalmente, taxa de atualização da saída.
+    // O formato é "<largura>x<altura>" ou "<largura>x<altura>@<taxa de atualização>".
+    // Se a taxa de atualização for omitida, o niri escolherá a maior taxa disponível
+    // para a resolução.
+    // Se o modo for omitido ou inválido, o niri escolherá um automaticamente.
+    // Execute `niri msg outputs` dentro de uma instância do niri para listar todas as saídas e seus modos.
+    mode "1920x1080@120.030"
+
+    // Você pode usar escala inteira ou fracionária; por exemplo, use 1.5 para escala de 150%.
+    scale 2
+
+    // Transform permite girar a saída no sentido anti-horário. Valores válidos:
+    // normal, 90, 180, 270, flipped, flipped-90, flipped-180 e flipped-270.
+    transform "normal"
+
+    // Posição da saída no espaço de coordenadas global.
+    // Isso afeta ações direcionais do monitor, como "focus-monitor-left", e o movimento do cursor.
+    // O cursor só pode mover-se entre saídas diretamente adjacentes.
+    // A escala e a rotação da saída devem ser consideradas para posicionamento:
+    // as saídas são dimensionadas em pixels lógicos, ou escalados.
+    // Por exemplo, uma saída de 3840×2160 com escala 2.0 terá tamanho lógico de 1920×1080;
+    // então, para colocar outra saída diretamente adjacente à direita, defina x como 1920.
+    // Se a posição não estiver definida ou resultar em sobreposição, a saída será colocada
+    // automaticamente.
+    position x=1280 y=0
+}
+
+// Monitor principal (HDMI) à esquerda.
+output "HDMI-A-1" {
+    mode "1920x1080"
+    scale 1
+    position x=0 y=-100
+    focus-at-startup
+}
+
+// Monitor secundário (DisplayPort) à direita, logo após os 1920px do principal.
+output "DP-1" {
+    mode "1600x900"
+    scale 1
+    position x=1920 y=0
+}
+
+// Configurações que influenciam como as janelas são posicionadas e dimensionadas.
+// Encontre mais informações no wiki:
+// https://niri-wm.github.io/niri/Configuration:-Layout
+layout {
+    // Define espaçamentos ao redor das janelas em pixels lógicos.
+    gaps 10
+
+    // Quando centralizar uma coluna ao mudar o foco. Opções:
+    // - "never", comportamento padrão; focar uma coluna fora da tela mantém a borda
+    //   esquerda ou direita da tela.
+    // - "always", a coluna focada sempre será centralizada.
+    // - "on-overflow", a coluna focada será centralizada se não couber
+    //   junto com a coluna anteriormente focada.
+    center-focused-column "never"
+
+    // Você pode personalizar as larguras alternadas por "switch-preset-column-width" (Mod+R).
+    preset-column-widths {
+        // Proportion define a largura como uma fração da largura da saída, levando os espaçamentos em conta.
+        // Por exemplo, você pode encaixar perfeitamente quatro janelas com "proportion 0.25" em uma saída.
+        // As larguras predefinidas padrão são 1/3, 1/2 e 2/3 da saída.
+        proportion 0.33333
+        proportion 0.5
+        proportion 0.66667
+
+        // Fixed define exatamente a largura em pixels lógicos.
+        // fixed 1920
+    }
+
+    // Você também pode personalizar as alturas alternadas por "switch-preset-window-height" (Mod+Ctrl+Shift+R).
+    // preset-window-heights { }
+
+    // Você pode alterar a largura padrão das novas janelas.
+    default-column-width { proportion 0.5; }
+    // Se deixar os colchetes vazios, as próprias janelas decidirão sua largura inicial.
+    // default-column-width {}
+
+    // Por padrão, o anel de foco e a borda são renderizados como um retângulo sólido
+    // atrás das janelas. Ou seja, aparecerão através de janelas semitransparentes.
+    // Isso ocorre porque janelas com decorações do lado do cliente podem ter formato arbitrário.
+    //
+    // Se não gostar disso, remova o comentário de `prefer-no-csd` abaixo.
+    // O niri desenhará o anel de foco e a borda *ao redor* das janelas que concordarem em omitir
+    // suas decorações do lado do cliente.
+    //
+    // Como alternativa, você pode substituir isso com uma regra de janela chamada
+    // `draw-border-with-background`.
+
+    // Você pode alterar a aparência do anel de foco.
+    focus-ring {
+        // Remova o comentário desta linha para desativar o anel de foco.
+        // off
+
+        // Quantos pixels lógicos o anel se estende para fora das janelas.
+        width 2
+
+        // As cores podem ser definidas de várias maneiras:
+        // - Cores nomeados em CSS: "red"
+        // - Hexadecimal RGB: "#rgb", "#rgba", "#rrggbb", "#rrggbbaa"
+        // - Notação semelhante a CSS: "rgb(255, 127, 0)", rgba(), hsl() e algumas outras.
+
+        // Cor do anel no monitor ativo.
+        active-color "#b4b9be"
+
+        // Cor do anel em monitores inativos.
+        //
+        // O anel de foco só é desenhado ao redor da janela ativa; portanto, o único lugar
+        // onde você pode ver a inactive-color é em outros monitores.
+        inactive-color "#505050"
+
+        // Você também pode usar gradientes. Eles têm prioridade sobre cores sólidas.
+        // Os gradientes são renderizados como CSS linear-gradient(angle, from, to).
+        // O ângulo é o mesmo de linear-gradient e é opcional,
+        // sendo 180 por padrão (gradiente de cima para baixo).
+        // Você pode usar qualquer ferramenta CSS linear-gradient na web para configurá-los.
+        // Também é possível alterar o espaço de cor; consulte o wiki para mais informações.
+        //
+        // active-gradient from="#80c8ff" to="#c7ff7f" angle=45
+
+        // Você também pode colorir o gradiente em relação à visão inteira
+        // do espaço de trabalho, em vez de apenas à janela.
+        // Para fazer isso, defina relative-to="workspace-view".
+        //
+        // inactive-gradient from="#505050" to="#808080" angle=45 relative-to="workspace-view"
+    }
+
+    // Você também pode adicionar uma borda. Ela é semelhante ao anel de foco, mas sempre fica visível.
+    border {
+        // As configurações são as mesmas do anel de foco.
+        // Se ativar a borda, provavelmente você vai querer desativar o anel de foco.
+        off
+
+        width 4
+        active-color "#ffc87f"
+        inactive-color "#505050"
+
+        // Cor da borda ao redor das janelas que solicitam sua atenção.
+        urgent-color "#9b0000"
+
+        // Os gradientes podem usar alguns espaços de cor diferentes para interpolação.
+        // Por exemplo, este é um gradiente arco-íris pastel via in="oklch longer hue".
+        //
+        // active-gradient from="#e5989b" to="#ffb4a2" angle=45 relative-to="workspace-view" in="oklch longer hue"
+
+        // inactive-gradient from="#505050" to="#808080" angle=45 relative-to="workspace-view"
+    }
+
+    // Você pode ativar sombras projetadas nas janelas.
+    shadow {
+        // Remova o comentário da próxima linha para ativar sombras.
+        // on
+
+        // Por padrão, a sombra é desenhada apenas ao redor da janela, não atrás dela.
+        // Remova o comentário desta configuração para fazer a sombra aparecer atrás da janela.
+        //
+        // Observe que o niri não consegue saber o raio dos cantos da janela CSD.
+        // Ele precisa assumir que as janelas têm cantos quadrados, o que causa
+        // artefatos de sombra dentro dos cantos arredondados CSD. Esta configuração corrige
+        // esses artefatos.
+        //
+        // Porém, talvez você prefira definir prefer-no-csd e/ou
+        // geometry-corner-radius. Então, o niri conhecerá o raio dos cantos
+        // e desenhará a sombra corretamente, sem precisar desenhá-la atrás da
+        // janela. Isso também removerá sombras do lado do cliente, caso a janela
+        // desenhe alguma.
+        //
+        // draw-behind-window true
+
+        // Você pode alterar a aparência das sombras. Os valores abaixo estão em pixels
+        // lógicos e correspondem às propriedades CSS box-shadow.
+
+        // Softness controla o raio de desfoque da sombra.
+        softness 30
+
+        // Spread aumenta a sombra.
+        spread 5
+
+        // Offset move a sombra em relação à janela.
+        offset x=0 y=5
+
+        // Você também pode alterar a cor e a opacidade da sombra.
+        color "#0007"
+    }
+
+    // Struts reduzem a área ocupada pelas janelas, semelhante aos painéis layer-shell.
+    // Você pode pensar nelas como um tipo de espaçamento externo. Elas são definidas em pixels lógicos.
+    // Struts esquerda e direita farão a próxima janela ao lado sempre ficar visível.
+    // Struts superior e inferior apenas adicionarão espaçamentos externos além da área ocupada
+    // por painéis layer-shell e espaçamentos normais.
+    struts {
+        // left 64
+        // right 64
+        // top 64
+        // bottom 64
+    }
+}
+
+// Zoom da Visão geral.
+overview {
+    zoom 0.5
+}
+
+// Adicione linhas como esta para iniciar processos na inicialização.
+// Observe que executar o niri como sessão oferece suporte a xdg-desktop-autostart,
+// que pode ser mais conveniente.
+// Consulte a seção de atalhos abaixo para ver mais exemplos de spawn.
+
+// Esta linha inicia o waybar, uma barra comum para compositores Wayland.
+// spawn-at-startup "waybar"
+
+// Ambiente Noctalia e CopyQ (gerenciador de área de transferência).
+spawn-at-startup "noctalia"
+spawn-at-startup "copyq" "--start-server"
+
+// Para executar um comando do shell (com variáveis, pipes etc.), use spawn-sh-at-startup:
+// spawn-sh-at-startup "qs -c ~/source/qs/MyAwesomeShell"
+
+hotkey-overlay {
+    // Remova o comentário desta linha para desativar o pop-up "Atalhos importantes" na inicialização.
+    skip-at-startup
+}
+
+// Remova o comentário desta linha para pedir aos clientes que omitam suas decorações do lado do cliente, quando possível.
+// Se o cliente pedir CSD especificamente, a solicitação será atendida.
+// Além disso, os clientes serão informados de que estão em mosaico, removendo alguns cantos arredondados do lado do cliente.
+// Esta opção também corrigirá o desenho da borda/anel de foco atrás de algumas janelas semitransparentes.
+// Depois de ativar ou desativar esta opção, você precisa reiniciar os apps para que ela tenha efeito.
+// prefer-no-csd
+
+// Você pode alterar o caminho onde as capturas de tela são salvas.
+// Um ~ no início será expandido para o diretório home.
+// O caminho é formatado com strftime(3) para fornecer a data e a hora da captura.
+screenshot-path "~/Pictures/Screenshots/Screenshot from %Y-%m-%d %H-%M-%S.png"
+
+// Você também pode definir isto como null para desativar o salvamento das capturas no disco.
+// screenshot-path null
+
+// Configurações de animação.
+// O wiki explica como configurar animações individuais:
+// https://niri-wm.github.io/niri/Configuration:-Animations
+animations {
+    // Remova o comentário para desativar todas as animações.
+    // off
+
+    // Diminua todas as animações por este fator. Valores abaixo de 1 aceleram as animações.
+    // slowdown 3.0
+}
+
+// Regras de janela permitem ajustar o comportamento de janelas individuais.
+// Encontre mais informações no wiki:
+// https://niri-wm.github.io/niri/Configuration:-Window-Rules
+
+// Contorna o bug de configuração inicial do WezTerm
+// definindo uma largura padrão de coluna vazia.
+window-rule {
+    // Esta expressão regular foi intencionalmente feita para ser o mais específica possível,
+    // já que esta é a configuração padrão e queremos evitar falsos positivos.
+    // Você pode usar apenas app-id="wezterm", se quiser.
+    match app-id=r#"^org\.wezfurlong\.wezterm$"#
+    default-column-width {}
+}
+
+// Abre o player picture-in-picture do Firefox como flutuante por padrão.
+window-rule {
+    // Esta expressão regular de app-id funcionará para ambos:
+    // - Firefox instalado (app-id é "firefox")
+    // - Firefox Flatpak (app-id é "org.mozilla.firefox")
+    match app-id=r#"firefox$"# title="^Picture-in-Picture$"
+    open-floating true
+}
+
+// Kitty com fundo transparente: sem o retângulo sólido do anel de foco
+// atrás da janela (o azul #7fc8ff que aparecia através da transparência).
+window-rule {
+    match app-id=r#"^kitty$"#
+    draw-border-with-background false
+}
+
+// Exemplo: bloqueia dois gerenciadores de senhas na captura de tela.
+// (Esta regra de exemplo está comentada com um "/-" na frente.)
+/-window-rule {
+    match app-id=r#"^org\.keepassxc\.KeePassXC$"#
+    match app-id=r#"^org\.gnome\.World\.Secrets$"#
+
+    block-out-from "screen-capture"
+
+    // Use isto em vez disso se quiser que fiquem visíveis em ferramentas de captura de terceiros.
+    // block-out-from "screencast"
+}
+
+// Cantos arredondados em todas as janelas (ajuste o raio a gosto).
+window-rule {
+    geometry-corner-radius 12
+    clip-to-geometry true
+}
+
+binds {
+    // As teclas consistem em modificadores separados por sinais +, seguidos por um nome
+    // de tecla XKB no final. Para encontrar o nome XKB de uma tecla específica, use um programa
+    // como o wev.
+    //
+    // "Mod" é um modificador especial igual a Super ao executar em um TTY e igual a Alt
+    // ao executar como uma janela winit.
+    //
+    // A maioria das ações que você pode vincular aqui também pode ser invocada programaticamente com
+    // `niri msg action do-something`.
+
+    // Mod-Shift-/, que geralmente é o mesmo que Mod-?,
+    // mostra uma lista de atalhos importantes.
+    Mod+Shift+Slash { show-hotkey-overlay; }
+
+    // Atalhos sugeridos para executar programas: terminal, lançador de apps e bloqueador de tela.
+    Super+Return hotkey-overlay-title="Open a Terminal: kitty" { spawn "kitty"; }
+    Mod+D hotkey-overlay-title="Open App Launcher: noctalia" { spawn-sh "noctalia msg panel-toggle launcher"; }
+    Super+L hotkey-overlay-title="Lock the Screen: noctalia" { spawn "noctalia" "msg" "session" "lock"; }
+    Mod+Shift+C hotkey-overlay-title="Show Clipboard: copyq" { spawn "copyq" "show"; }
+    Super+Shift+G hotkey-overlay-title="Gravar Área da Tela (Noctalia)" { spawn-sh "$HOME/bin/record-area.sh"; }
+
+    // Use spawn-sh para executar um comando do shell. Faça isso se precisar de pipes, vários comandos etc.
+    // Observação: o comando inteiro vai como um único argumento. Ele é passado literalmente para `sh -c`.
+    // Por exemplo, este é um atalho padrão para alternar o leitor de tela (orca).
+    Super+Alt+S allow-when-locked=true hotkey-overlay-title=null { spawn-sh "pkill orca || exec orca"; }
+
+    // Exemplo de mapeamento das teclas de volume para PipeWire e WirePlumber.
+    // A propriedade allow-when-locked=true faz elas funcionarem mesmo com a sessão bloqueada.
+    // Usar spawn-sh permite passar vários argumentos juntos com o comando.
+    // "-l 1.0" limita o volume a 100%.
+    XF86AudioRaiseVolume allow-when-locked=true { spawn-sh "wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.1+ -l 1.0"; }
+    XF86AudioLowerVolume allow-when-locked=true { spawn-sh "wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.1-"; }
+    XF86AudioMute        allow-when-locked=true { spawn-sh "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"; }
+    XF86AudioMicMute     allow-when-locked=true { spawn-sh "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"; }
+
+    // Exemplo de mapeamento das teclas de mídia usando playerctl.
+    // Isso funcionará com qualquer reprodutor de mídia compatível com MPRIS.
+    XF86AudioPlay        allow-when-locked=true { spawn-sh "playerctl play-pause"; }
+    XF86AudioStop        allow-when-locked=true { spawn-sh "playerctl stop"; }
+    XF86AudioPrev        allow-when-locked=true { spawn-sh "playerctl previous"; }
+    XF86AudioNext        allow-when-locked=true { spawn-sh "playerctl next"; }
+
+    // Exemplo de mapeamento das teclas de brilho usando brightnessctl.
+    // Você também pode usar spawn normal com vários argumentos (para evitar passar pelo "sh"),
+    // mas precisa colocar manualmente cada argumento entre aspas "" separadas.
+    XF86MonBrightnessUp allow-when-locked=true { spawn "brightnessctl" "--class=backlight" "set" "+10%"; }
+    XF86MonBrightnessDown allow-when-locked=true { spawn "brightnessctl" "--class=backlight" "set" "10%-"; }
+
+    // Abre ou fecha a Visão geral: uma visão reduzida dos espaços de trabalho e das janelas.
+    // Você também pode mover o mouse para o canto superior esquerdo
+    // ou fazer um gesto de quatro dedos para cima no touchpad.
+    Mod+A repeat=false { toggle-overview; }
+
+    Mod+Q repeat=false { close-window; }
+
+    Mod+Left  { focus-column-left; }
+    Mod+Down  { focus-window-down; }
+    Mod+Up    { focus-window-up; }
+    Mod+Right { focus-column-right; }
+    Mod+H     { focus-column-left; }
+    Mod+J     { focus-window-down; }
+    Mod+K     { focus-window-up; }
+    // Mod+L agora bloqueia a tela (Noctalia); para focar a coluna à direita use Mod+Right.
+    // Mod+L     { focus-column-right; }
+
+    Mod+Ctrl+Left  { move-column-left; }
+    Mod+Ctrl+Down  { move-window-down; }
+    Mod+Ctrl+Up    { move-window-up; }
+    Mod+Ctrl+Right { move-column-right; }
+    Mod+Ctrl+H     { move-column-left; }
+    Mod+Ctrl+J     { move-window-down; }
+    Mod+Ctrl+K     { move-window-up; }
+    Mod+Ctrl+L     { move-column-right; }
+
+    // Comandos alternativos que percorrem espaços de trabalho ao chegar
+    // à primeira ou à última janela em uma coluna.
+    // Mod+J     { focus-window-or-workspace-down; }
+    // Mod+K     { focus-window-or-workspace-up; }
+    // Mod+Ctrl+J     { move-window-down-or-to-workspace-down; }
+    // Mod+Ctrl+K     { move-window-up-or-to-workspace-up; }
+
+    Mod+Home { focus-column-first; }
+    Mod+End  { focus-column-last; }
+    Mod+Ctrl+Home { move-column-to-first; }
+    Mod+Ctrl+End  { move-column-to-last; }
+
+    Mod+Shift+Left  { focus-monitor-left; }
+    Mod+Shift+Down  { focus-monitor-down; }
+    Mod+Shift+Up    { focus-monitor-up; }
+    Mod+Shift+Right { focus-monitor-right; }
+    Mod+Shift+H     { focus-monitor-left; }
+    Mod+Shift+J     { focus-monitor-down; }
+    Mod+Shift+K     { focus-monitor-up; }
+    Mod+Shift+L     { focus-monitor-right; }
+
+    Mod+Shift+Ctrl+Left  { move-column-to-monitor-left; }
+    Mod+Shift+Ctrl+Down  { move-column-to-monitor-down; }
+    Mod+Shift+Ctrl+Up    { move-column-to-monitor-up; }
+    Mod+Shift+Ctrl+Right { move-column-to-monitor-right; }
+    Mod+Shift+Ctrl+H     { move-column-to-monitor-left; }
+    Mod+Shift+Ctrl+J     { move-column-to-monitor-down; }
+    Mod+Shift+Ctrl+K     { move-column-to-monitor-up; }
+    Mod+Shift+Ctrl+L     { move-column-to-monitor-right; }
+
+    // Como alternativa, existem comandos para mover apenas uma janela:
+    // Mod+Shift+Ctrl+Left  { move-window-to-monitor-left; }
+    // ...
+
+    // E você também pode mover um espaço de trabalho inteiro para outro monitor:
+    // Mod+Shift+Ctrl+Left  { move-workspace-to-monitor-left; }
+    // ...
+
+    Mod+Page_Down      { focus-workspace-down; }
+    Mod+Page_Up        { focus-workspace-up; }
+    Mod+U              { focus-workspace-down; }
+    Mod+I              { focus-workspace-up; }
+    Mod+Ctrl+Page_Down { move-column-to-workspace-down; }
+    Mod+Ctrl+Page_Up   { move-column-to-workspace-up; }
+    Mod+Ctrl+U         { move-column-to-workspace-down; }
+    Mod+Ctrl+I         { move-column-to-workspace-up; }
+
+    // Como alternativa, existem comandos para mover apenas uma janela:
+    // Mod+Ctrl+Page_Down { move-window-to-workspace-down; }
+    // ...
+
+    Mod+Shift+Page_Down { move-workspace-down; }
+    Mod+Shift+Page_Up   { move-workspace-up; }
+    Mod+Shift+U         { move-workspace-down; }
+    Mod+Shift+I         { move-workspace-up; }
+
+    // Você pode vincular passos de rolagem da roda do mouse usando a sintaxe abaixo.
+    // Estes atalhos mudarão de direção conforme a configuração natural-scroll.
+    //
+    // Para evitar percorrer espaços de trabalho muito rápido, use
+    // a propriedade cooldown-ms. O atalho será limitado a essa taxa.
+    // Você pode definir um cooldown em qualquer atalho, mas ele é mais útil na roda.
+    Mod+WheelScrollDown      cooldown-ms=150 { focus-workspace-down; }
+    Mod+WheelScrollUp        cooldown-ms=150 { focus-workspace-up; }
+    Mod+Ctrl+WheelScrollDown cooldown-ms=150 { move-column-to-workspace-down; }
+    Mod+Ctrl+WheelScrollUp   cooldown-ms=150 { move-column-to-workspace-up; }
+
+    Mod+WheelScrollRight      { focus-column-right; }
+    Mod+WheelScrollLeft       { focus-column-left; }
+    Mod+Ctrl+WheelScrollRight { move-column-right; }
+    Mod+Ctrl+WheelScrollLeft  { move-column-left; }
+
+    // Normalmente, rolar para cima e para baixo com Shift em aplicativos resulta em
+    // rolagem horizontal; estes atalhos reproduzem esse comportamento.
+    Mod+Shift+WheelScrollDown      { focus-column-right; }
+    Mod+Shift+WheelScrollUp        { focus-column-left; }
+    Mod+Ctrl+Shift+WheelScrollDown { move-column-right; }
+    Mod+Ctrl+Shift+WheelScrollUp   { move-column-left; }
+
+    // Da mesma forma, você pode vincular "passos" de rolagem do touchpad.
+    // A rolagem do touchpad é contínua; por isso, estes atalhos a dividem em
+    // intervalos discretos.
+    // Estes atalhos também são afetados pelo natural-scroll do touchpad, portanto
+    // os exemplos estão "invertidos", já que temos natural-scroll ativado
+    // para touchpads por padrão.
+    // Mod+TouchpadScrollDown { spawn-sh "wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.02+"; }
+    // Mod+TouchpadScrollUp   { spawn-sh "wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.02-"; }
+
+    // Você pode se referir aos espaços de trabalho pelo índice. Porém, lembre-se de que
+    // o niri é um sistema dinâmico de espaços de trabalho, então estes comandos são
+    // uma espécie de "melhor esforço". Tentar se referir a um índice maior que
+    // a quantidade atual de espaços fará o comando se referir ao espaço vazio
+    // mais abaixo.
+    //
+    // Por exemplo, com 2 espaços de trabalho + 1 vazio, os índices 3, 4, 5 e assim por diante
+    // todos se referirão ao 3º espaço de trabalho.
+    Mod+1 { focus-workspace 1; }
+    Mod+2 { focus-workspace 2; }
+    Mod+3 { focus-workspace 3; }
+    Mod+4 { focus-workspace 4; }
+    Mod+5 { focus-workspace 5; }
+    Mod+6 { focus-workspace 6; }
+    Mod+7 { focus-workspace 7; }
+    Mod+8 { focus-workspace 8; }
+    Mod+9 { focus-workspace 9; }
+    Mod+Ctrl+1 { move-column-to-workspace 1; }
+    Mod+Ctrl+2 { move-column-to-workspace 2; }
+    Mod+Ctrl+3 { move-column-to-workspace 3; }
+    Mod+Ctrl+4 { move-column-to-workspace 4; }
+    Mod+Ctrl+5 { move-column-to-workspace 5; }
+    Mod+Ctrl+6 { move-column-to-workspace 6; }
+    Mod+Ctrl+7 { move-column-to-workspace 7; }
+    Mod+Ctrl+8 { move-column-to-workspace 8; }
+    Mod+Ctrl+9 { move-column-to-workspace 9; }
+
+    // Como alternativa, existem comandos para mover apenas uma janela:
+    // Mod+Ctrl+1 { move-window-to-workspace 1; }
+
+    // Alterna o foco entre o espaço de trabalho atual e o anterior.
+    // Mod+Tab { focus-workspace-previous; }
+
+    // Os atalhos abaixo movem a janela focada para dentro e para fora de uma coluna.
+    // Se a janela estiver sozinha, eles a consumirão na coluna próxima ao lado.
+    // Se a janela já estiver em uma coluna, eles a expulsarão.
+    Mod+BracketLeft  { consume-or-expel-window-left; }
+    Mod+BracketRight { consume-or-expel-window-right; }
+
+    // Consome uma janela da direita para a parte inferior da coluna focada.
+    Mod+Comma  { consume-window-into-column; }
+    // Expulsa a janela inferior da coluna focada para a direita.
+    Mod+Period { expel-window-from-column; }
+
+    // Alterna pelas larguras definidas em preset-column-widths.
+    Mod+R { switch-preset-column-width; }
+    // Também é possível alternar pelos presets em ordem inversa.
+    Mod+Shift+R { switch-preset-column-width-back; }
+
+    Mod+Ctrl+Shift+R { switch-preset-window-height; }
+    Mod+Ctrl+R { reset-window-height; }
+
+    Mod+F { maximize-column; }
+    Mod+Shift+F { fullscreen-window; }
+
+    // Enquanto maximize-column deixa espaçamentos e bordas ao redor da janela,
+    // maximize-window-to-edges não deixa: a janela se expande até as bordas da tela.
+    // Este atalho corresponde à maximização normal da janela,
+    // por exemplo, ao clicar duas vezes na barra de título.
+    Mod+M { maximize-window-to-edges; }
+
+    // Expande a coluna focada até o espaço não ocupado por outras colunas totalmente visíveis.
+    // Faz a coluna "preencher o restante do espaço".
+    Mod+Ctrl+F { expand-column-to-available-width; }
+
+    Mod+C { center-column; }
+
+    // Centraliza todas as colunas totalmente visíveis na tela.
+    Mod+Ctrl+C { center-visible-columns; }
+
+    // Ajustes mais finos de largura.
+    // Este comando também pode:
+    // * definir a largura em pixels: "1000"
+    // * ajustar a largura em pixels: "-5" ou "+5"
+    // * definir a largura como porcentagem da largura da tela: "25%"
+    // * ajustar a largura como porcentagem da largura da tela: "-10%" ou "+10%"
+    // Os tamanhos em pixels usam pixels lógicos, ou escalados. Ou seja, em uma saída com escala 2.0,
+    // set-column-width "100" fará a coluna ocupar 200 pixels físicos da tela.
+    Mod+Minus { set-column-width "-10%"; }
+    Mod+Equal { set-column-width "+10%"; }
+
+    // Ajustes mais finos de altura quando estiver em uma coluna com outras janelas.
+    Mod+Shift+Minus { set-window-height "-10%"; }
+    Mod+Shift+Equal { set-window-height "+10%"; }
+
+    // Move a janela focada entre os layouts flutuante e lado a lado.
+    Mod+V       { toggle-window-floating; }
+    Mod+Shift+V { switch-focus-between-floating-and-tiling; }
+
+    // Alterna o modo de exibição da coluna em abas.
+    // As janelas desta coluna aparecerão como abas verticais,
+    // em vez de empilhadas umas sobre as outras.
+    Mod+W { toggle-column-tabbed-display; }
+
+    // Ações para alternar layouts.
+    // Observação: se descomentar estas opções, certifique-se de NÃO ter
+    // um atalho correspondente de troca de layout configurado nas opções xkb acima.
+    // Ter os dois no mesmo atalho quebrará a troca,
+    // pois ela ocorrerá duas vezes ao pressionar o atalho (uma vez pelo xkb e uma vez pelo niri).
+    // Mod+Space       { switch-layout "next"; }
+    // Mod+Shift+Space { switch-layout "prev"; }
+
+    Print { screenshot; }
+    Ctrl+Print { screenshot-screen; }
+    Alt+Print { screenshot-window; }
+
+    // Aplicativos como clientes de área de trabalho remota e switches KVM de software podem
+    // solicitar que o niri pare de processar os atalhos de teclado definidos aqui
+    // para que possam, por exemplo, encaminhar as teclas como estão para uma máquina remota.
+    // É uma boa ideia vincular uma saída de emergência para alternar o inibidor,
+    // para que um aplicativo com defeito não mantenha sua sessão refém.
+    //
+    // A propriedade allow-inhibiting=false também pode ser aplicada a outros atalhos,
+    // garantindo que o niri sempre os processe, mesmo quando um inibidor estiver ativo.
+    Mod+Escape allow-inhibiting=false { toggle-keyboard-shortcuts-inhibit; }
+
+    // A ação quit mostrará uma caixa de confirmação para evitar saídas acidentais.
+    Mod+Shift+E { quit; }
+    Ctrl+Alt+Delete { quit; }
+
+    // Desliga os monitores. Para ligá-los novamente, faça qualquer entrada, como
+    // mover o mouse ou pressionar qualquer outra tecla.
+    Mod+Shift+P { power-off-monitors; }
+}

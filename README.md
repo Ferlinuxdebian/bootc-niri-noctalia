@@ -1,6 +1,6 @@
 # Fedora Bootc Imagem Personalizada
 
-Este repositório contém a definição da imagem de sistema operacional baseada em **Fedora 45**, construída com `bootc`. O sistema é imutável, voltado para uso desktop com suporte a drivers Nvidia, compositor **Umbriel** e shell **Noctalia**, com o gerenciador de login **greetd** usando o **Noctalia Greeter**.
+Este repositório contém a definição da imagem de sistema operacional baseada em **Fedora 45**, construída com `bootc`. O sistema é imutável, voltado para uso desktop com suporte a drivers Nvidia, compositor **niri** e shell **Noctalia**, com o gerenciador de login **greetd** usando o **Noctalia Greeter**.
 
 Além do `bootc`, a imagem utiliza o `bootc-base-imagectl` na etapa de rechunk do build para otimizar o processo de atualização, dividindo a imagem em camadas adicionais e reduzindo o volume de dados transferidos a cada update do bootc.
 
@@ -9,7 +9,7 @@ Para preservar esse reaproveitamento, o `Containerfile` evita `dnf upgrade` comp
 ## Arquitetura do Projeto
 
 - **Base:** [fedora-bootc](https://quay.io/repository/fedora/fedora-bootc) (Imagem OCI inicializável Oficial do projeto Fedora)
-- **Interface:** Umbriel (Wayland) + Noctalia Shell; login via greetd + Noctalia Greeter em `tty2`
+- **Interface:** niri (Wayland) + Noctalia Shell; login via greetd + Noctalia Greeter em `tty2`
 - **Drivers:** Nvidia via repositório Negativo17, incluídos na imagem; os módulos carregam depois do `switch_root` (não vão no initramfs)
 - **Automação:** GitHub Actions com build diário às 01h16 (horário de Brasília)
 
@@ -19,13 +19,13 @@ Para preservar esse reaproveitamento, o `Containerfile` evita `dnf upgrade` comp
 .
 ├── Containerfile                 # build da imagem
 ├── config/
-│   ├── nvidia/                   # driver NVIDIA (kargs e pacotes)
+│   ├── nvidia/                   # driver NVIDIA (kargs, perfil e pacotes)
 │   ├── packages/                 # listas de pacotes do sistema e do desktop
 │   ├── greetd/                   # configuração do greetd (VT 2)
 │   ├── noctalia-greeter/         # greeter.toml padrão do Noctalia Greeter
-│   ├── skel/                     # configs de Umbriel/kitty/script para novos usuários
+│   ├── skel/                     # configs de niri/kitty/script para novos usuários
 │   ├── tmpfiles.d/               # materializa o greeter.toml em /var no boot
-│   ├── yum.repos.d/              # Coprs do noctalia-greeter e do umbriel
+│   ├── yum.repos.d/              # Copr do noctalia-greeter
 │   ├── system/                   # locale, vconsole e zram
 │   ├── systemd/                  # unidades systemd
 │   └── flatpak/                  # Flatpaks pré-instalados
@@ -43,16 +43,18 @@ Para preservar esse reaproveitamento, o `Containerfile` evita `dnf upgrade` comp
 | Arquivo | Função |
 |---|---|
 | `Containerfile` | Instruções de build da imagem (instalação de pacotes e drivers) |
-| `config/packages/pacotes_desktop` | Lista de pacotes relacionados à interface gráfica (Umbriel, Noctalia, greetd e afins) |
+| `config/packages/pacotes_desktop` | Lista de pacotes relacionados à interface gráfica (niri, Noctalia, greetd e afins) |
 | `config/packages/pacotes_necessarios` | Lista de pacotes essenciais ao sistema, acrescida de pacotes de escolha pessoal |
 | `.github/workflows` | Arquivo `.yml` responsável pelo build automático via GitHub Actions |
 | `config/greetd/greetd.toml` | Configuração do greetd: VT 2 e `noctalia-greeter-session` como sessão padrão |
-| `config/noctalia-greeter/greeter.toml` | Padrão do Noctalia Greeter (sessão Umbriel, teclado `br` e relógio; aparência via Sync do Noctalia) |
+| `config/noctalia-greeter/greeter.toml` | Padrão do Noctalia Greeter (sessão Niri, teclado `br` e relógio; aparência via Sync do Noctalia) |
 | `config/tmpfiles.d/99-noctalia-greeter-config.conf` | Materializa o `greeter.toml` em `/var/lib/noctalia-greeter` no primeiro boot |
 | `config/yum.repos.d/fernando-debian-noctalia-greeter.repo` | Copr do `noctalia-greeter` |
-| `config/yum.repos.d/fernando-debian-umbriel.repo` | Copr do `umbriel` |
-| `config/skel/.config/umbriel/umbriel.toml` | Config do Umbriel: `/etc/skel/.config/umbriel/config.toml` para novos usuários e `/etc/xdg/umbriel/config.toml` como fallback global (autostart do Noctalia, atalhos e hot corners) |
+| `config/skel/.config/niri/config.kdl` | Config do niri para novos usuários (cópia do config da home; destino `~/.config/niri/config.kdl`) |
+| `config/skel/.config/kitty/kitty.conf` | Config do kitty para novos usuários (cópia do config da home) |
+| `config/skel/.config/kitty/current-theme.conf` | Tema atual do kitty para novos usuários |
 | `config/nvidia/10-nvidia-args.toml` | Kargs do bootc: blacklist de `nouveau`/`nova_core`, keymap e compressão |
+| `config/nvidia/50-niri-application-profile.json` | Perfil do driver que limita o pool de buffers do niri e evita ~1 GB de VRAM |
 | `config/nvidia/nvidia_packages` | Pacotes do driver NVIDIA instalados na imagem final |
 | `config/systemd/post-install.service` | Instala os Flatpaks iniciais; executado pelo timer após o graphical.target |
 | `config/systemd/post-install.timer` | Dispara a instalação dos Flatpaks 10 segundos após o graphical.target |
@@ -110,31 +112,6 @@ Para comandos avançados de inspeção, rollback e limpeza de implantações, ve
 [`docs/ostree-comandos.md`](docs/ostree-comandos.md) e
 [`docs/rpm-ostree.md`](docs/rpm-ostree.md).
 
-## Umbriel: Noctalia, atalhos e overview
-
-O config do Umbriel em `config/skel/.config/umbriel/umbriel.toml` é instalado
-em `/etc/skel/.config/umbriel/config.toml` (usuários novos) e em
-`/etc/xdg/umbriel/config.toml` (fallback global). Nele:
-
-- `autostart = ["noctalia", "copyq --start-server"]` inicia o Noctalia junto
-  com o Umbriel. Alterações de `autostart` só valem no próximo login.
-- `Ctrl+F`, `Mod+F` e `Mod+Ctrl+F` usam `window-toggle-maximize`: maximizam
-  respeitando o painel do Noctalia e mantendo bordas e cantos arredondados.
-  Para ocupar até as bordas, sem gaps/bordas, use `Mod+M`
-  (`window-toggle-maximize-to-edges`).
-- Os quatro cantos da tela abrem o overview após 100 ms
-  (`[hot_corners.*]`, ação `overview-open`). O overview também abre com
-  `Mod+O`.
-
-Em uma instalação já existente, copie o config para a home:
-
-```bash
-mkdir -p ~/.config/umbriel
-cp /etc/skel/.config/umbriel/config.toml ~/.config/umbriel/config.toml
-```
-
-E saia/entre novamente para o `autostart` valer.
-
 ## Reprodutibilidade do build
 
 Para evitar que o `bootc upgrade` baixe centenas de MB mesmo quando nenhum
@@ -163,6 +140,11 @@ mantêm apenas o blacklist do `nouveau`/`nova_core` (além de `vconsole.keymap`
 e `rootflags`). O `nvidia-drm` usa os padrões do driver, que já habilitam
 `modeset`/`fbdev`.
 
+Além disso, `config/nvidia/50-niri-application-profile.json` é instalado em
+`/etc/nvidia/nvidia-application-profiles-rc.d/` com o ajuste recomendado pela
+documentação do niri para NVIDIA (`GLVidHeapReuseRatio = 0`), que evita o
+compositor acumular cerca de 1 GB de VRAM.
+
 ## Aparência do Noctalia Greeter
 
 O `greeter.toml` da imagem **não** fixa paleta nem wallpaper. A aparência é
@@ -183,10 +165,27 @@ Se quiser sync sem prompt de senha:
 sudo noctalia-greeter passwordless-sync enable fernando
 ```
 
-(ou mantenha o prompt normal). Em instalações onde
-`/var/lib/noctalia-greeter/greeter.toml` já existe com aparência fixa, remova as
-seções `[appearance]`/`[appearance.wallpaper]` desse arquivo; o tmpfiles só
-cria o arquivo se ele ainda não existir.
+(ou mantenha o prompt normal).
+
+Em instalações já existentes, o `/var` é local da máquina e **não** é
+atualizado pela imagem. Se o `/var/lib/noctalia-greeter/greeter.toml` foi criado
+por uma imagem antiga que fixava `[appearance] scheme = "Noctalia"` e wallpaper,
+ele continua vencendo o `sync.toml` e o tema sincronizado não aparece (o
+seletor de tema do greeter também não “gruda”, porque o `greeter.toml` manda).
+O tmpfiles usa `C`, que só cria o arquivo se ele ainda não existir. Para
+recriá-lo a partir do modelo atual:
+
+```bash
+sudo cp -a /var/lib/noctalia-greeter/greeter.toml \
+  /var/lib/noctalia-greeter/greeter.toml.bak
+sudo rm /var/lib/noctalia-greeter/greeter.toml
+sudo systemd-tmpfiles --create /usr/lib/tmpfiles.d/99-noctalia-greeter-config.conf
+sudo cat /var/lib/noctalia-greeter/greeter.toml
+```
+
+Depois faça **Sync Now** novamente e saia/entre (ou reinicie o greetd). A
+aparência sincronizada passa a valer porque o novo `greeter.toml` não fixa mais
+paleta/wallpaper.
 
 ## SELinux e o login
 
@@ -200,6 +199,17 @@ O estado do greeter em `/var/lib/noctalia-greeter` é rotulado como
 O greeter roda no domínio `xdm_t`; sem esse rótulo ele não consegue
 criar/remover o `sync.toml` e o tema escolhido não persiste (AVC
 `unlink sync.toml`).
+
+O `semanage fcontext` do `Containerfile` **não escreve no `/var`**: ele grava a
+regra em `/etc/selinux/targeted/contexts/files/file_contexts.local`, que faz
+parte da imagem. Quem aplica o rótulo no `/var` do disco é a linha `Z` do
+tmpfiles (`/usr/lib/tmpfiles.d/99-noctalia-greeter-config.conf`), executada a
+cada boot. Para conferir na instalação atual:
+
+```bash
+ls -Zd /var/lib/noctalia-greeter     # deve mostrar xdm_var_lib_t
+sudo grep noctalia /etc/selinux/targeted/contexts/files/file_contexts.local
+```
 
 Se o greeter não iniciar ou o tema não persistir, confira:
 
