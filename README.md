@@ -229,9 +229,25 @@ sudo restorecon -R -v /var/lib/noctalia-greeter
 Depois saia e entre novamente (ou reinicie) para o greeter recriar o
 `sync.toml` com o rótulo correto.
 
+### Grupos do greetd e inicialização dos monitores
+
+O greeter roda como o usuário `greetd` e precisa abrir os dispositivos DRM e de
+entrada. A imagem instala
+`config/sysusers.d/50-greetd-groups.conf`, que adiciona `greetd` aos grupos
+`video`, `render` e `input` a cada boot. Isso é necessário porque o `usermod` do
+build não alcança o `/etc` de instalações já existentes.
+
+Além disso, `config/systemd/greetd.service.d/10-nvidia.conf` faz o `greetd`
+subir depois do `nvidia-persistenced`/`nvidia-powerd` e esperar o
+`udevadm wait` terminar de inicializar `/dev/dri/card1`. Sem isso, o compositor
+do greeter pode tentar abrir o DRM enquanto o udev ainda o rotula como
+`xserver_misc_device_t`, levando um AVC do `systemd-logind` e entrando em
+“retry” sem GPU — o que atrasa a inicialização dos monitores no boot.
+
 O antigo módulo `ly` e o ajuste de `session_log` foram removidos junto com o
 `ly`; o Noctalia Greeter usa o PAM do greetd, que já inclui `pam_oo7` para o
-keyring.
+keyring. Não restam unidades nem arquivos do `ly` em `/etc` (verificado:
+`/etc/ly`, `ly@tty2.service`, PAM e symlinks do display-manager).
 
 ## Comandos de Manutenção
 
