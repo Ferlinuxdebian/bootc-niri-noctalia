@@ -149,6 +149,7 @@ RUN test -f /run/build-inputs/security/cosign.pub || \
     install -Dm644 /run/build-inputs/security/registries.d/ghcr.yaml /etc/containers/registries.d/ghcr.yaml && \
     install -Dm644 /run/build-inputs/security/cosign.pub /etc/pki/containers/bootc.pub && \
     install -Dm644 /run/build-inputs/config/skel/.config/umbriel/umbriel.toml /etc/skel/.config/umbriel/config.toml && \
+    install -Dm644 /run/build-inputs/config/skel/.config/umbriel/umbriel.toml /etc/xdg/umbriel/config.toml && \
     install -Dm644 /run/build-inputs/config/skel/.config/kitty/kitty.conf /etc/skel/.config/kitty/kitty.conf && \
     install -Dm644 /run/build-inputs/config/skel/.config/kitty/current-theme.conf /etc/skel/.config/kitty/current-theme.conf && \
     install -Dm755 /run/build-inputs/config/skel/bin/record-area.sh /etc/skel/bin/record-area.sh && \

@@ -51,7 +51,7 @@ Para preservar esse reaproveitamento, o `Containerfile` evita `dnf upgrade` comp
 | `config/tmpfiles.d/99-noctalia-greeter-config.conf` | Materializa o `greeter.toml` em `/var/lib/noctalia-greeter` no primeiro boot |
 | `config/yum.repos.d/fernando-debian-noctalia-greeter.repo` | Copr do `noctalia-greeter` |
 | `config/yum.repos.d/fernando-debian-umbriel.repo` | Copr do `umbriel` |
-| `config/skel/.config/umbriel/umbriel.toml` | Config do Umbriel para novos usuários (destino `~/.config/umbriel/config.toml`) |
+| `config/skel/.config/umbriel/umbriel.toml` | Config do Umbriel: `/etc/skel/.config/umbriel/config.toml` para novos usuários e `/etc/xdg/umbriel/config.toml` como fallback global (autostart do Noctalia, atalhos e hot corners) |
 | `config/nvidia/10-nvidia-args.toml` | Kargs do bootc: blacklist de `nouveau`/`nova_core`, keymap e compressão |
 | `config/nvidia/nvidia_packages` | Pacotes do driver NVIDIA instalados na imagem final |
 | `config/systemd/post-install.service` | Instala os Flatpaks iniciais; executado pelo timer após o graphical.target |
@@ -109,6 +109,31 @@ sudo reboot
 Para comandos avançados de inspeção, rollback e limpeza de implantações, veja
 [`docs/ostree-comandos.md`](docs/ostree-comandos.md) e
 [`docs/rpm-ostree.md`](docs/rpm-ostree.md).
+
+## Umbriel: Noctalia, atalhos e overview
+
+O config do Umbriel em `config/skel/.config/umbriel/umbriel.toml` é instalado
+em `/etc/skel/.config/umbriel/config.toml` (usuários novos) e em
+`/etc/xdg/umbriel/config.toml` (fallback global). Nele:
+
+- `autostart = ["noctalia", "copyq --start-server"]` inicia o Noctalia junto
+  com o Umbriel. Alterações de `autostart` só valem no próximo login.
+- `Ctrl+F`, `Mod+F` e `Mod+Ctrl+F` usam `window-toggle-maximize`: maximizam
+  respeitando o painel do Noctalia e mantendo bordas e cantos arredondados.
+  Para ocupar até as bordas, sem gaps/bordas, use `Mod+M`
+  (`window-toggle-maximize-to-edges`).
+- Os quatro cantos da tela abrem o overview após 100 ms
+  (`[hot_corners.*]`, ação `overview-open`). O overview também abre com
+  `Mod+O`.
+
+Em uma instalação já existente, copie o config para a home:
+
+```bash
+mkdir -p ~/.config/umbriel
+cp /etc/skel/.config/umbriel/config.toml ~/.config/umbriel/config.toml
+```
+
+E saia/entre novamente para o `autostart` valer.
 
 ## Reprodutibilidade do build
 

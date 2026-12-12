@@ -251,7 +251,8 @@ numlock_toggle = true
 "Mod+Shift+T" = { action = "window-focus-switch-floating", repeat = false }
 "Mod+P" = { action = "window-toggle-pinned", repeat = false }
 "Mod+M" = { action = "window-toggle-maximize-to-edges", repeat = false }
-"Mod+F" = { action = "window-toggle-fullscreen", repeat = false }
+"Mod+F" = { action = "window-toggle-maximize", repeat = false }
+"Ctrl+F" = { action = "window-toggle-maximize", repeat = false }
 "Mod+Ctrl+F" = { action = "window-toggle-maximize", repeat = false }
 "Mod+Alt+F" = { action = "window-toggle-windowed-fullscreen", repeat = false }
 "Mod+R" = "window-cycle-primary-extent"
@@ -537,9 +538,16 @@ blur_optimized = false
 # Animation: https://docs.noctalia.dev/umbriel/animation/
 #
 # [overview]
-# titles = true # Window title along the bottom of each card.
-# close_buttons = true # Close button on each card.
-#
+# The overview is active by default; this section makes the main settings explicit.
+[overview]
+zoom = 0.5
+background_blur = true
+workspace_wallpaper = true
+shortcuts = true
+titles = true
+close_buttons = true
+shortcut_keys = "1234567890"
+
 # Optional window overview preferences. all_outputs = true gathers windows on
 # the invoking screen; false keeps each monitor's windows on their own screen.
 # [overview.spread]
@@ -548,7 +556,22 @@ blur_optimized = false
 #
 [hot_corners.top_left]
 enabled = true
-delay_ms = 500
+delay_ms = 100
+action = "overview-open"
+
+[hot_corners.top_right]
+enabled = true
+delay_ms = 100
+action = "overview-open"
+
+[hot_corners.bottom_left]
+enabled = true
+delay_ms = 100
+action = "overview-open"
+
+[hot_corners.bottom_right]
+enabled = true
+delay_ms = 100
 action = "overview-open"
 
 # Window-rule opacity and blur fade on focus changes by default. Disable this
