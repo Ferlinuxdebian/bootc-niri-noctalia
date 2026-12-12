@@ -1,6 +1,6 @@
 # Fedora Bootc Imagem Personalizada
 
-Este repositório contém a definição da imagem de sistema operacional baseada em **Fedora 45**, construída com `bootc`. O sistema é imutável, voltado para uso desktop com suporte a drivers Nvidia, compositor **niri** e shell **Noctalia**, com o gerenciador de login **ly**.
+Este repositório contém a definição da imagem de sistema operacional baseada em **Fedora 45**, construída com `bootc`. O sistema é imutável, voltado para uso desktop com suporte a drivers Nvidia, compositor **niri** e shell **Noctalia**, com o gerenciador de login **greetd** usando o **Noctalia Greeter**.
 
 Além do `bootc`, a imagem utiliza o `bootc-base-imagectl` na etapa de rechunk do build para otimizar o processo de atualização, dividindo a imagem em camadas adicionais e reduzindo o volume de dados transferidos a cada update do bootc.
 
@@ -9,7 +9,7 @@ Para preservar esse reaproveitamento, o `Containerfile` evita `dnf upgrade` comp
 ## Arquitetura do Projeto
 
 - **Base:** [fedora-bootc](https://quay.io/repository/fedora/fedora-bootc) (Imagem OCI inicializável Oficial do projeto Fedora)
-- **Interface:** niri (Wayland) + Noctalia Shell; login via ly em `tty2`
+- **Interface:** niri (Wayland) + Noctalia Shell; login via greetd + Noctalia Greeter em `tty2`
 - **Drivers:** Nvidia via repositório Negativo17, incluídos na imagem; os módulos carregam depois do `switch_root` (não vão no initramfs)
 - **Automação:** GitHub Actions com build diário às 01h16 (horário de Brasília)
 
@@ -21,6 +21,11 @@ Para preservar esse reaproveitamento, o `Containerfile` evita `dnf upgrade` comp
 ├── config/
 │   ├── nvidia/                   # driver NVIDIA (kargs, perfil e pacotes)
 │   ├── packages/                 # listas de pacotes do sistema e do desktop
+│   ├── greetd/                   # configuração do greetd (VT 2)
+│   ├── noctalia-greeter/         # greeter.toml padrão do Noctalia Greeter
+│   ├── skel/                     # configs de niri/kitty/script para novos usuários
+│   ├── tmpfiles.d/               # materializa o greeter.toml em /var no boot
+│   ├── yum.repos.d/              # Copr do noctalia-greeter
 │   ├── system/                   # locale, vconsole e zram
 │   ├── systemd/                  # unidades systemd
 │   └── flatpak/                  # Flatpaks pré-instalados
@@ -38,9 +43,13 @@ Para preservar esse reaproveitamento, o `Containerfile` evita `dnf upgrade` comp
 | Arquivo | Função |
 |---|---|
 | `Containerfile` | Instruções de build da imagem (instalação de pacotes e drivers) |
-| `config/packages/pacotes_desktop` | Lista de pacotes relacionados à interface gráfica (niri, Noctalia, ly e afins) |
+| `config/packages/pacotes_desktop` | Lista de pacotes relacionados à interface gráfica (niri, Noctalia, greetd e afins) |
 | `config/packages/pacotes_necessarios` | Lista de pacotes essenciais ao sistema, acrescida de pacotes de escolha pessoal |
 | `.github/workflows` | Arquivo `.yml` responsável pelo build automático via GitHub Actions |
+| `config/greetd/config.toml` | Configuração do greetd: VT 2 e `noctalia-greeter-session` como sessão padrão |
+| `config/noctalia-greeter/greeter.toml` | Padrão do Noctalia Greeter (tema Noctalia, wallpaper, teclado `br`, sessão Niri) |
+| `config/tmpfiles.d/99-noctalia-greeter-config.conf` | Materializa o `greeter.toml` em `/var/lib/noctalia-greeter` no primeiro boot |
+| `config/yum.repos.d/fernando-debian-noctalia-greeter.repo` | Copr do `noctalia-greeter` |
 | `config/nvidia/10-nvidia-args.toml` | Kargs do bootc: blacklist de `nouveau`/`nova_core`, keymap e compressão |
 | `config/nvidia/50-niri-application-profile.json` | Perfil do driver que limita o pool de buffers do niri e evita ~1 GB de VRAM |
 | `config/nvidia/nvidia_packages` | Pacotes do driver NVIDIA instalados na imagem final |
@@ -111,15 +120,16 @@ pacote mudou, o build aplica três mecanismos:
 - **Cache do akmods**: o workflow restaura `/var/cache/akmods` e o `akmods` roda
   sem `--force`, reaproveitando o kmod NVIDIA do mesmo kernel/driver.
 
-## NVIDIA e o login pelo ly
+## NVIDIA e o login pelo greetd/Noctalia Greeter
 
 O `nvidia-kmod-common` do Negativo17 instala
 `/usr/lib/dracut/dracut.conf.d/99-nvidia.conf`, que mantém os módulos NVIDIA
 fora do initramfs por padrão.
 
-A imagem **não** força esses módulos no initramfs: o `ly` roda no console com
-`simpledrm`/`efifb` e o `nvidia-drm` carrega depois do `switch_root`. Isso
-deixa o initramfs bem menor e reduz o download dos upgrades.
+A imagem **não** força esses módulos no initramfs. O `greetd` inicia o
+Noctalia Greeter (compositor Wayland próprio) depois do `switch_root`, quando o
+`nvidia-drm` já carregou; por isso os módulos não precisam estar no initramfs.
+Isso deixa o initramfs bem menor e reduz o download dos upgrades.
 
 Os kargs do bootc em
 [`config/nvidia/10-nvidia-args.toml`](config/nvidia/10-nvidia-args.toml)
@@ -132,40 +142,23 @@ Além disso, `config/nvidia/50-niri-application-profile.json` é instalado em
 documentação do niri para NVIDIA (`GLVidHeapReuseRatio = 0`), que evita o
 compositor acumular cerca de 1 GB de VRAM.
 
-## SELinux e o login do ly
+## SELinux e o login
 
-O `ly` precisa rodar no domínio `xdm_t` para conseguir ler `/etc/shadow` via
-PAM. O pacote `ly-selinux` fornece o módulo e o contexto `xdm_exec_t` para
-`/usr/bin/ly`, e a imagem valida no build que o módulo `ly` existe no store.
+O `greetd` do Fedora depende de `greetd-selinux` (quando
+`selinux-policy-targeted` está instalado), então o domínio `greetd_t` e as
+transições vêm da própria distro. A imagem não instala política SELinux
+customizada para o greeter.
 
-O problema clássico é o instalador relabelar `/usr/bin/ly` como `bin_t`. Aí o
-`agetty` (em `getty_t`) executa o ly sem a transição para `xdm_t`, e o PAM nega
-a senha correta sob enforcing. **Não force `xdm_t` no `ly@.service`**: o
-processo principal do serviço é o `agetty`, rotulado `getty_exec_t`, e `xdm_t`
-não tem permissão de executar `getty_exec_t` — o serviço falha com
-`status=203/EXEC`. O correto é garantir o rótulo do binário:
+Se o greeter não iniciar, confira:
 
 ```bash
-ls -Z /usr/bin/ly          # deve mostrar xdm_exec_t
+systemctl status greetd
+sudo ausearch -m avc -ts recent
 ```
 
-Se estiver `bin_t`/`unlabeled_t`, relabele no sistema instalado:
-
-```bash
-sudo semodule -i /usr/share/selinux/packages/targeted/ly.pp   # se faltar o módulo
-sudo bootc usroverlay
-sudo restorecon -v /usr/bin/ly
-sudo systemctl restart ly@tty2.service
-```
-
-O `bootc usroverlay` é transitório. Para ficar permanente, um novo deployment
-(`sudo bootc upgrade`) é relabelado com a política do sistema, que já inclui o
-`ly`; instalações novas devem usar uma ISO gerada a partir da imagem atual.
-
-O build também desativa o log de sessão do ly (`session_log = null`). O ly grava
-`~/.local/state/ly-session.log` enquanto o processo pai ainda está em `xdm_t`, e
-a política do Fedora nega `write` em `user_home_t`; sem isso o login autentica e
-a sessão é fechada logo em seguida (AVC em `ly-session.log`).
+O antigo módulo `ly` e o ajuste de `session_log` foram removidos junto com o
+`ly`; o Noctalia Greeter usa o PAM do greetd, que já inclui `pam_oo7` para o
+keyring.
 
 ## Comandos de Manutenção
 

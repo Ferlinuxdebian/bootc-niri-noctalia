@@ -2,18 +2,20 @@
 #
 # Não inclua gnome-initial-setup aqui: ele exige o gdm, e o preset do Fedora
 # (85-display-manager.preset) habilita o gdm.service. Com o gdm habilitado,
-# ele e o ly disputam o VT/DRM no boot. O gerenciador de login da imagem é o ly.
+# ele e o greetd disputam o VT/DRM no boot. O gerenciador de login da imagem é
+# o greetd com o Noctalia Greeter.
 noctalia
 # Secret Service do Fedora 45 (substitui o gnome-keyring).
-# O pam_oo7 desbloqueia o keyring no login via PAM do ly.
+# O PAM do greetd já inclui pam_oo7 para desbloquear o keyring no login.
 oo7-daemon
 oo7-portal
 pam_oo7
+greetd
+noctalia-greeter
 wf-recorder
 slurp
 grim
 playerctl
-ly
 kitty
 wl-clipboard
 glycin-thumbnailer

@@ -1,0 +1,15 @@
+[session]
+default = "Niri"
+
+[appearance]
+scheme = "Noctalia"
+
+[appearance.wallpaper]
+path = "/usr/share/noctalia/assets/noctalia-wallpaper.png"
+fill_mode = "crop"
+
+[keyboard]
+layout = "br"
+
+[clock]
+enabled = true

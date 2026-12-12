@@ -52,6 +52,7 @@ COPY --from=builder /etc/yum.repos.d/fedora-nvidia-580.repo \
 COPY config/nvidia/nvidia_packages \
     config/packages/pacotes_necessarios \
     config/packages/pacotes_desktop \
+    config/yum.repos.d/fernando-debian-noctalia-greeter.repo \
     security/keys/RPM-GPG-KEY-slaanesh \
     /run/build-inputs/
 
@@ -66,6 +67,12 @@ COPY config/nvidia/nvidia_packages \
 # alinhado ao kernel usado no estágio builder.
 RUN export SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH}" && \
     mv /run/build-inputs/fedora-nvidia-580.repo /etc/yum.repos.d/ && \
+    install -Dm644 /run/build-inputs/fernando-debian-noctalia-greeter.repo /etc/yum.repos.d/ && \
+    curl --fail --silent --show-error --location --retry 3 \
+      --output /tmp/noctalia-greeter.pub \
+      https://download.copr.fedorainfracloud.org/results/fernando-debian/noctalia-greeter/pubkey.gpg && \
+    rpm --import /tmp/noctalia-greeter.pub && \
+    rm -f /tmp/noctalia-greeter.pub && \
     rpm --import /run/build-inputs/RPM-GPG-KEY-slaanesh && \
     dnf5 -y upgrade --refresh 'kernel*' && \
     kver="$(rpm -q kernel-core --queryformat '%{VERSION}-%{RELEASE}.%{ARCH}')" && \
@@ -101,7 +108,7 @@ RUN export SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH}" && \
     rm -rfv /var/lib/dnf/* /var/log/* /tmp/* /var/tmp/*
 
 # 4. Initramfs determinístico (sem os módulos NVIDIA, que carregam depois do
-# switch_root; o ly funciona no console/simpledrm até lá). Sem este passo, o
+# switch_root; o greetd/Noctalia Greeter inicia depois). Sem este passo, o
 # initramfs herdado da base muda a cada rebuild mesmo quando o kernel não muda.
 RUN export SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH}" && \
     kver="$(rpm -q kernel-core --queryformat '%{VERSION}-%{RELEASE}.%{ARCH}')" && \
@@ -133,10 +140,6 @@ RUN for p in \
 # 6. Configurações, links do sistema e política de assinatura
 # Também remove o histórico do dnf5: os arquivos WAL/SHM mudam a cada build e
 # invalidam uma camada inteira de ~52 MB. O bootc não usa esse histórico.
-#
-# O ly grava o session_log no home enquanto o processo pai ainda está em xdm_t,
-# e a política do Fedora nega xdm_t write user_home_t. Sem desativar o log, o
-# login autentica mas a sessão fecha em seguida (AVC em ly-session.log).
 RUN test -f /run/build-inputs/security/cosign.pub || \
       { echo "ERRO: crie security/cosign.pub com 'cosign generate-key-pair'"; exit 1; } && \
     install -Dm644 /run/build-inputs/config/nvidia/10-nvidia-args.toml /usr/lib/bootc/kargs.d/10-nvidia-args.toml && \
@@ -158,27 +161,17 @@ RUN test -f /run/build-inputs/security/cosign.pub || \
     install -Dm644 /run/build-inputs/config/kitty/fedora_logo_ajustada.png /usr/share/kitty/fedora_logo_ajustada.png && \
     install -Dm644 /run/build-inputs/config/skel/.config/kitty/kitty.conf /etc/xdg/kitty/kitty.conf && \
     install -Dm644 /run/build-inputs/config/skel/.config/kitty/current-theme.conf /etc/xdg/kitty/current-theme.conf && \
-    sed -i 's#^session_log = .*#session_log = null#' /etc/ly/config.ini && \
-    sed -i \
-      -e 's#^\(-auth *optional *\)pam_gnome_keyring\.so#\1pam_oo7.so#' \
-      -e 's#^\(-password *optional *\)pam_gnome_keyring\.so.*#\1pam_oo7.so#' \
-      -e 's#^\(-session *optional *\)pam_gnome_keyring\.so.*#\1pam_oo7.so auto_start#' \
-      /etc/pam.d/ly && \
-    grep -q 'pam_oo7\.so' /etc/pam.d/ly || \
-      { echo "ERRO: pam_oo7 não configurado no PAM do ly"; exit 1; } && \
-    if [ -f /usr/share/selinux/packages/targeted/ly.pp ]; then \
-      semodule -n -s targeted -X 200 -i /usr/share/selinux/packages/targeted/ly.pp || \
-        { echo "ERRO: falha ao instalar a política SELinux do ly"; exit 1; }; \
-    fi && \
-    semodule -l | awk '{print $1}' | grep -qx ly || \
-      { echo "ERRO: módulo SELinux do ly ausente na imagem"; exit 1; } && \
+    install -Dm644 /run/build-inputs/config/greetd/config.toml /etc/greetd/config.toml && \
+    install -Dm644 /run/build-inputs/config/noctalia-greeter/greeter.toml /usr/share/noctalia-greeter/greeter.toml && \
+    install -Dm644 /run/build-inputs/config/tmpfiles.d/99-noctalia-greeter-config.conf /usr/lib/tmpfiles.d/99-noctalia-greeter-config.conf && \
+    usermod -aG video,input,render greetd && \
     mkdir -vp /var/opt /var/usrlocal && \
     rm -rfv /opt /usr/local && \
     ln -vrs /var/opt /opt && \
     ln -vrs /var/usrlocal /usr/local && \
     systemctl enable post-install.timer spice-vdagentd.service && \
     systemctl --global enable oo7-daemon.service && \
-    systemctl enable ly@tty2.service && \
+    systemctl enable greetd.service && \
     systemctl disable getty@tty2.service && \
     systemctl mask systemd-remount-fs.service akmods-keygen@akmods-keygen.service && \
     if command -v restorecon >/dev/null 2>&1; then restorecon -RFv /etc/containers /etc/pki/containers; fi && \
