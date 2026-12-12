@@ -174,12 +174,29 @@ O `greetd` do Fedora depende de `greetd-selinux` (quando
 transições vêm da própria distro. A imagem não instala política SELinux
 customizada para o greeter.
 
-Se o greeter não iniciar, confira:
+O estado do greeter em `/var/lib/noctalia-greeter` é rotulado como
+`xdm_var_lib_t` (como `/var/lib/gdm`) via `semanage fcontext` + `tmpfiles Z`.
+O greeter roda no domínio `xdm_t`; sem esse rótulo ele não consegue
+criar/remover o `sync.toml` e o tema escolhido não persiste (AVC
+`unlink sync.toml`).
+
+Se o greeter não iniciar ou o tema não persistir, confira:
 
 ```bash
 systemctl status greetd
 sudo ausearch -m avc -ts recent
 ```
+
+Para corrigir uma instalação existente:
+
+```bash
+sudo semanage fcontext -a -t xdm_var_lib_t '/var/lib/noctalia-greeter(/.*)?' || \
+  sudo semanage fcontext -m -t xdm_var_lib_t '/var/lib/noctalia-greeter(/.*)?'
+sudo restorecon -R -v /var/lib/noctalia-greeter
+```
+
+Depois saia e entre novamente (ou reinicie) para o greeter recriar o
+`sync.toml` com o rótulo correto.
 
 O antigo módulo `ly` e o ajuste de `session_log` foram removidos junto com o
 `ly`; o Noctalia Greeter usa o PAM do greetd, que já inclui `pam_oo7` para o
