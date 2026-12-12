@@ -12,4 +12,4 @@ security/cosign.key
 
 # Artefatos locais
 output
-config.toml
+/config.toml
