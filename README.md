@@ -239,12 +239,31 @@ cobre instalações já existentes, cujo `/etc/group` não recebe o `usermod` fe
 no build da imagem; o `usermod` do Containerfile continua valendo para
 instalações novas.
 
+Como o `systemd-sysusers.service` é pulado no bootc quando o `/etc` não precisa
+de atualização, a imagem instala `config/systemd/greetd-groups.service`, que
+executa o arquivo do pacote a cada boot, antes do `greetd`.
+
 Além disso, `config/systemd/greetd.service.d/10-nvidia.conf` (na imagem) faz o
 `greetd` subir depois do `nvidia-persistenced`/`nvidia-powerd` e esperar o
 `udevadm wait` terminar de inicializar `/dev/dri/card1`. Sem isso, o compositor
 do greeter pode tentar abrir o DRM enquanto o udev ainda o rotula como
 `xserver_misc_device_t`, levando um AVC do `systemd-logind` e entrando em
 “retry” sem GPU — o que atrasa a inicialização dos monitores no boot.
+
+### Modo de vídeo do greeter
+
+Por padrão o greeter usa o modo EDID preferido de cada monitor. No seu
+`HDMI-A-1` o preferido é 60 Hz, mas o niri usa 75 Hz; a troca de modo no login
+pode atrasar a saída de vídeo. O `greeter.toml` da imagem já define:
+
+```toml
+[output]
+refresh_rate = "HDMI-A-1:75; DP-1:60"
+```
+
+Em instalações existentes, o `/var/lib/noctalia-greeter/greeter.toml` precisa
+receber essa seção; o tmpfiles `C` não sobrescreve o arquivo existente. Depois
+de alterar, saia/entre ou reinicie para o greeter usar o modo novo.
 
 O antigo módulo `ly` e o ajuste de `session_log` foram removidos junto com o
 `ly`; o Noctalia Greeter usa o PAM do greetd, que já inclui `pam_oo7` para o

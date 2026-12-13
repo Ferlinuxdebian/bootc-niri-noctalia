@@ -12,3 +12,9 @@ layout = "br"
 
 [clock]
 enabled = true
+
+# Por padrão o greeter usa o modo EDID preferido (60 Hz no HDMI-A-1). O niri
+# usa 75 Hz nesse monitor, e a troca de modo no login atrasa a saída de vídeo.
+# Iguale as taxas às do niri para o greeter e a sessão usarem o mesmo modo.
+[output]
+refresh_rate = "HDMI-A-1:75; DP-1:60"

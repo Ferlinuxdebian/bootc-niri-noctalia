@@ -1,0 +1,16 @@
+[Unit]
+Description=Aplica os grupos video/render/input do usuário greetd
+Documentation=man:sysusers.d(5)
+After=systemd-sysusers.service systemd-user-sessions.service
+Before=greetd.service
+# O systemd-sysusers.service é condicionado a /etc precisar de atualização e
+# pode ser pulado em bootc. Esta unidade aplica o arquivo do pacote a cada boot.
+ConditionPathExists=/usr/lib/sysusers.d/zz-noctalia-greeter.conf
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/systemd-sysusers /usr/lib/sysusers.d/zz-noctalia-greeter.conf
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
