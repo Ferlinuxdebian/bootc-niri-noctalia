@@ -1,6 +1,6 @@
 # Fedora Bootc Imagem Personalizada
 
-Este repositório contém a definição da imagem de sistema operacional baseada em **Fedora 45**, construída com `bootc`. O sistema é imutável, voltado para uso desktop com suporte a drivers Nvidia, compositor **niri** e shell **Noctalia**, com o gerenciador de login **greetd** usando o **Noctalia Greeter**.
+Este repositório contém a definição da imagem de sistema operacional baseada em **Fedora 45**, construída com `bootc`. O sistema é imutável, voltado para uso desktop com suporte a drivers Nvidia, compositor **niri** e shell **Noctalia**, com o gerenciador de login **SDDM em Wayland**.
 
 Além do `bootc`, a imagem utiliza o `bootc-base-imagectl` na etapa de rechunk do build para otimizar o processo de atualização, dividindo a imagem em camadas adicionais e reduzindo o volume de dados transferidos a cada update do bootc.
 
@@ -9,7 +9,7 @@ Para preservar esse reaproveitamento, o `Containerfile` evita `dnf upgrade` comp
 ## Arquitetura do Projeto
 
 - **Base:** [fedora-bootc](https://quay.io/repository/fedora/fedora-bootc) (Imagem OCI inicializável Oficial do projeto Fedora)
-- **Interface:** niri (Wayland) + Noctalia Shell; login via greetd + Noctalia Greeter em `tty2`
+- **Interface:** niri (Wayland) + Noctalia Shell; login via SDDM em Wayland (`tty1`)
 - **Drivers:** Nvidia via repositório Negativo17, incluídos na imagem; os módulos carregam depois do `switch_root` (não vão no initramfs)
 - **Automação:** GitHub Actions com build diário às 01h16 (horário de Brasília)
 
@@ -21,13 +21,12 @@ Para preservar esse reaproveitamento, o `Containerfile` evita `dnf upgrade` comp
 ├── config/
 │   ├── nvidia/                   # driver NVIDIA (kargs, perfil e pacotes)
 │   ├── packages/                 # listas de pacotes do sistema e do desktop
-│   ├── greetd/                   # configuração do greetd (VT 2)
-│   ├── noctalia-greeter/         # greeter.toml padrão do Noctalia Greeter
+│   ├── sddm/                     # configuração do SDDM em Wayland
 │   ├── skel/                     # configs de niri/kitty/script para novos usuários
-│   ├── tmpfiles.d/               # materializa o greeter.toml em /var no boot
-│   ├── yum.repos.d/              # Copr do noctalia-greeter
+│   ├── sysusers.d/               # grupos do usuário sddm
 │   ├── system/                   # locale, vconsole e zram
 │   ├── systemd/                  # unidades systemd
+│   ├── tmpfiles.d/               # display-manager.service -> sddm
 │   └── flatpak/                  # Flatpaks pré-instalados
 ├── security/                     # chaves e política de assinatura
 ├── docs/                         # documentação
@@ -43,13 +42,13 @@ Para preservar esse reaproveitamento, o `Containerfile` evita `dnf upgrade` comp
 | Arquivo | Função |
 |---|---|
 | `Containerfile` | Instruções de build da imagem (instalação de pacotes e drivers) |
-| `config/packages/pacotes_desktop` | Lista de pacotes relacionados à interface gráfica (niri, Noctalia, greetd e afins) |
+| `config/packages/pacotes_desktop` | Lista de pacotes relacionados à interface gráfica (niri, Noctalia, SDDM e afins) |
 | `config/packages/pacotes_necessarios` | Lista de pacotes essenciais ao sistema, acrescida de pacotes de escolha pessoal |
 | `.github/workflows` | Arquivo `.yml` responsável pelo build automático via GitHub Actions |
-| `config/greetd/greetd.toml` | Configuração do greetd: VT 2 e `noctalia-greeter-session` como sessão padrão |
-| `config/noctalia-greeter/greeter.toml` | Padrão do Noctalia Greeter (sessão Niri, teclado `br` e relógio; aparência via Sync do Noctalia) |
-| `config/tmpfiles.d/99-noctalia-greeter-config.conf` | Materializa o `greeter.toml` em `/var/lib/noctalia-greeter` no primeiro boot |
-| `config/yum.repos.d/fernando-debian-noctalia-greeter.repo` | Copr do `noctalia-greeter` |
+| `config/sddm/10-wayland.conf` | Config do SDDM: `DisplayServer=wayland` e tema `elarun` |
+| `config/sysusers.d/zz-sddm-groups.conf` | Adiciona `sddm` aos grupos `video`, `render` e `input` |
+| `config/systemd/systemd-sysusers.service.d/10-bootc.conf` | Força o `systemd-sysusers` no boot para criar o usuário `sddm` e os grupos base |
+| `config/tmpfiles.d/99-display-manager.conf` | Aponta `display-manager.service` para o `sddm.service` |
 | `config/skel/.config/niri/config.kdl` | Config do niri para novos usuários (cópia do config da home; destino `~/.config/niri/config.kdl`) |
 | `config/skel/.config/kitty/kitty.conf` | Config do kitty para novos usuários (cópia do config da home) |
 | `config/skel/.config/kitty/current-theme.conf` | Tema atual do kitty para novos usuários |
@@ -123,16 +122,16 @@ pacote mudou, o build aplica três mecanismos:
 - **Cache do akmods**: o workflow restaura `/var/cache/akmods` e o `akmods` roda
   sem `--force`, reaproveitando o kmod NVIDIA do mesmo kernel/driver.
 
-## NVIDIA e o login pelo greetd/Noctalia Greeter
+## NVIDIA e o login pelo SDDM
 
 O `nvidia-kmod-common` do Negativo17 instala
 `/usr/lib/dracut/dracut.conf.d/99-nvidia.conf`, que mantém os módulos NVIDIA
 fora do initramfs por padrão.
 
-A imagem **não** força esses módulos no initramfs. O `greetd` inicia o
-Noctalia Greeter (compositor Wayland próprio) depois do `switch_root`, quando o
-`nvidia-drm` já carregou; por isso os módulos não precisam estar no initramfs.
-Isso deixa o initramfs bem menor e reduz o download dos upgrades.
+A imagem **não** força esses módulos no initramfs. O SDDM inicia o greeter em
+Wayland depois do `switch_root`, quando o `nvidia-drm` já carregou; por isso os
+módulos não precisam estar no initramfs. Isso deixa o initramfs bem menor e
+reduz o download dos upgrades.
 
 Os kargs do bootc em
 [`config/nvidia/10-nvidia-args.toml`](config/nvidia/10-nvidia-args.toml)
@@ -145,101 +144,42 @@ Além disso, `config/nvidia/50-niri-application-profile.json` é instalado em
 documentação do niri para NVIDIA (`GLVidHeapReuseRatio = 0`), que evita o
 compositor acumular cerca de 1 GB de VRAM.
 
-## Aparência do Noctalia Greeter
+## SDDM em Wayland
 
-O `greeter.toml` da imagem **não** fixa paleta nem wallpaper. A aparência é
-sincronizada do Noctalia Shell para o greeter:
+O gerenciador de login é o **SDDM**, rodando o greeter em Wayland com o
+`sddm-wayland-generic` (compositor Weston):
 
-1. No Noctalia: **Settings → Security → Noctalia Greeter → Sync Now**.
-2. Opcional: ative **Auto-Sync Greeter** para sincronizar quando o wallpaper,
-   a paleta, o tema ou a fonte mudarem.
+- `sddm`, `sddm-wayland-generic` e `sddm-themes` vêm dos repositórios do Fedora.
+- `config/sddm/10-wayland.conf` define `DisplayServer=wayland` e o tema `elarun`.
+- `sddm-x11` e `xorg-x11-server-Xorg` **não** são instalados; o greeter não usa
+  Xorg. O pacote base `sddm` ainda depende de `xorg-x11-xinit` (utilitários
+  X11), mas nenhum servidor Xorg é iniciado.
+- A sessão `niri` aparece no SDDM; o Noctalia inicia pelo `config.kdl` do niri.
 
-O sync grava `sync.toml` e os wallpapers em `/var/lib/noctalia-greeter/`; o
-`greeter.toml` só define sessão, teclado e relógio. O helper
-`noctalia-greeter-apply-appearance` e a ação Polkit vêm no pacote
-`noctalia-greeter`; o agente Polkit do Noctalia já está habilitado na imagem.
+### Usuário e grupos no bootc
 
-Se quiser sync sem prompt de senha:
+O `/etc` do bootc é local e o `systemd-sysusers.service` padrão é pulado quando
+`ConditionNeedsUpdate=/etc` não é atendida. A imagem instala
+`config/systemd/systemd-sysusers.service.d/10-bootc.conf`, que limpa essas
+condições e faz o serviço rodar a cada boot. Assim o usuário `sddm`, os grupos
+base (`video`, `render`, `input`) e os grupos do greeter são criados no `/etc`
+da instalação.
 
-```bash
-sudo noctalia-greeter passwordless-sync enable fernando
-```
+`config/sysusers.d/zz-sddm-groups.conf` adiciona o `sddm` aos grupos `video`,
+`render` e `input`.
 
-(ou mantenha o prompt normal).
+`config/tmpfiles.d/99-display-manager.conf` garante que
+`/etc/systemd/system/display-manager.service` aponte para o `sddm.service`,
+mesmo em instalações que ainda tinham o symlink antigo do greetd.
 
-Em instalações já existentes, o `/var` é local da máquina e **não** é
-atualizado pela imagem. Se o `/var/lib/noctalia-greeter/greeter.toml` foi criado
-por uma imagem antiga que fixava `[appearance] scheme = "Noctalia"` e wallpaper,
-ele continua vencendo o `sync.toml` e o tema sincronizado não aparece (o
-seletor de tema do greeter também não “gruda”, porque o `greeter.toml` manda).
-O tmpfiles usa `C`, que só cria o arquivo se ele ainda não existir. Para
-recriá-lo a partir do modelo atual:
-
-```bash
-sudo cp -a /var/lib/noctalia-greeter/greeter.toml \
-  /var/lib/noctalia-greeter/greeter.toml.bak
-sudo rm /var/lib/noctalia-greeter/greeter.toml
-sudo systemd-tmpfiles --create /usr/lib/tmpfiles.d/99-noctalia-greeter-config.conf
-sudo cat /var/lib/noctalia-greeter/greeter.toml
-```
-
-Depois faça **Sync Now** novamente e saia/entre (ou reinicie o greetd). A
-aparência sincronizada passa a valer porque o novo `greeter.toml` não fixa mais
-paleta/wallpaper.
-
-## SELinux e o login
-
-O `greetd` do Fedora depende de `greetd-selinux` (quando
-`selinux-policy-targeted` está instalado), então o domínio `greetd_t` e as
-transições vêm da própria distro. A imagem não instala política SELinux
-customizada para o greeter.
-
-O estado do greeter em `/var/lib/noctalia-greeter` é rotulado como
-`xdm_var_lib_t` (como `/var/lib/gdm`) via `semanage fcontext` + `tmpfiles Z`.
-O greeter roda no domínio `xdm_t`; sem esse rótulo ele não consegue
-criar/remover o `sync.toml` e o tema escolhido não persiste (AVC
-`unlink sync.toml`).
-
-O `semanage fcontext` do `Containerfile` **não escreve no `/var`**: ele grava a
-regra em `/etc/selinux/targeted/contexts/files/file_contexts.local`, que faz
-parte da imagem. Quem aplica o rótulo no `/var` do disco é a linha `Z` do
-tmpfiles (`/usr/lib/tmpfiles.d/99-noctalia-greeter-config.conf`), executada a
-cada boot. Para conferir na instalação atual:
+Para trocar uma instalação existente:
 
 ```bash
-ls -Zd /var/lib/noctalia-greeter     # deve mostrar xdm_var_lib_t
-sudo grep noctalia /etc/selinux/targeted/contexts/files/file_contexts.local
+sudo systemctl enable --force sddm.service
+sudo reboot
 ```
 
-Se o greeter não iniciar ou o tema não persistir, confira:
-
-```bash
-systemctl status greetd
-sudo ausearch -m avc -ts recent
-```
-
-Para corrigir uma instalação existente:
-
-```bash
-sudo semanage fcontext -a -t xdm_var_lib_t '/var/lib/noctalia-greeter(/.*)?' || \
-  sudo semanage fcontext -m -t xdm_var_lib_t '/var/lib/noctalia-greeter(/.*)?'
-sudo restorecon -R -v /var/lib/noctalia-greeter
-```
-
-Depois saia e entre novamente (ou reinicie) para o greeter recriar o
-`sync.toml` com o rótulo correto.
-
-### Grupos do greetd
-
-O `usermod` do `Containerfile` adiciona o usuário `greetd` aos grupos `video`,
-`render` e `input` na imagem. O pacote `noctalia-greeter` do Copr também traz a
-definição em `/usr/lib/sysusers.d/zz-noctalia-greeter.conf`, o que cobre
-instalações em Fedora comum pelo `%post` do RPM.
-
-O antigo módulo `ly` e o ajuste de `session_log` foram removidos junto com o
-`ly`; o Noctalia Greeter usa o PAM do greetd, que já inclui `pam_oo7` para o
-keyring. Não restam unidades nem arquivos do `ly` em `/etc` (verificado:
-`/etc/ly`, `ly@tty2.service`, PAM e symlinks do display-manager).
+O antigo `ly`, o greetd e o Noctalia Greeter não fazem parte da imagem.
 
 ## Comandos de Manutenção
 

@@ -52,7 +52,6 @@ COPY --from=builder /etc/yum.repos.d/fedora-nvidia-580.repo \
 COPY config/nvidia/nvidia_packages \
     config/packages/pacotes_necessarios \
     config/packages/pacotes_desktop \
-    config/yum.repos.d/fernando-debian-noctalia-greeter.repo \
     security/keys/RPM-GPG-KEY-slaanesh \
     /run/build-inputs/
 
@@ -67,12 +66,6 @@ COPY config/nvidia/nvidia_packages \
 # alinhado ao kernel usado no estágio builder.
 RUN export SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH}" && \
     mv /run/build-inputs/fedora-nvidia-580.repo /etc/yum.repos.d/ && \
-    install -Dm644 /run/build-inputs/fernando-debian-noctalia-greeter.repo /etc/yum.repos.d/ && \
-    curl --fail --silent --show-error --location --retry 3 \
-      --output /tmp/noctalia-greeter.pub \
-      https://download.copr.fedorainfracloud.org/results/fernando-debian/noctalia-greeter/pubkey.gpg && \
-    rpm --import /tmp/noctalia-greeter.pub && \
-    rm -f /tmp/noctalia-greeter.pub && \
     rpm --import /run/build-inputs/RPM-GPG-KEY-slaanesh && \
     dnf5 -y upgrade --refresh 'kernel*' && \
     kver="$(rpm -q kernel-core --queryformat '%{VERSION}-%{RELEASE}.%{ARCH}')" && \
@@ -103,12 +96,13 @@ RUN export SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH}" && \
 # 3. Instalação de pacotes adicionais
 RUN export SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH}" && \
     grep -v '^#' /run/build-inputs/pacotes_necessarios | tr '\n' ' ' | xargs dnf5 install --setopt=tsflags=nodocs -y && \
-    grep -v '^#' /run/build-inputs/pacotes_desktop | tr '\n' ' ' | xargs dnf5 install --setopt=tsflags=nodocs -y && \
+    grep -v '^#' /run/build-inputs/pacotes_desktop | tr '\n' ' ' | xargs dnf5 install --setopt=tsflags=nodocs -y \
+      --exclude=sddm-x11 --exclude=xorg-x11-server-Xorg && \
     dnf5 clean all && \
     rm -rfv /var/lib/dnf/* /var/log/* /tmp/* /var/tmp/*
 
 # 4. Initramfs determinístico (sem os módulos NVIDIA, que carregam depois do
-# switch_root; o greetd/Noctalia Greeter inicia depois). Sem este passo, o
+# switch_root; o SDDM inicia depois). Sem este passo, o
 # initramfs herdado da base muda a cada rebuild mesmo quando o kernel não muda.
 RUN export SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH}" && \
     kver="$(rpm -q kernel-core --queryformat '%{VERSION}-%{RELEASE}.%{ARCH}')" && \
@@ -161,20 +155,18 @@ RUN test -f /run/build-inputs/security/cosign.pub || \
     install -Dm644 /run/build-inputs/config/kitty/fedora_logo_ajustada.png /usr/share/kitty/fedora_logo_ajustada.png && \
     install -Dm644 /run/build-inputs/config/skel/.config/kitty/kitty.conf /etc/xdg/kitty/kitty.conf && \
     install -Dm644 /run/build-inputs/config/skel/.config/kitty/current-theme.conf /etc/xdg/kitty/current-theme.conf && \
-    install -Dm644 /run/build-inputs/config/greetd/greetd.toml /etc/greetd/config.toml && \
-    install -Dm644 /run/build-inputs/config/noctalia-greeter/greeter.toml /usr/share/noctalia-greeter/greeter.toml && \
-    install -Dm644 /run/build-inputs/config/tmpfiles.d/99-noctalia-greeter-config.conf /usr/lib/tmpfiles.d/99-noctalia-greeter-config.conf && \
-    semanage fcontext -a -t xdm_var_lib_t '/var/lib/noctalia-greeter(/.*)?' 2>/dev/null || \
-      semanage fcontext -m -t xdm_var_lib_t '/var/lib/noctalia-greeter(/.*)?' && \
-    usermod -aG video,input,render greetd && \
+    install -Dm644 /run/build-inputs/config/sddm/10-wayland.conf /usr/lib/sddm/sddm.conf.d/10-wayland.conf && \
+    install -Dm644 /run/build-inputs/config/sysusers.d/zz-sddm-groups.conf /usr/lib/sysusers.d/zz-sddm-groups.conf && \
+    install -Dm644 /run/build-inputs/config/systemd/systemd-sysusers.service.d/10-bootc.conf /usr/lib/systemd/system/systemd-sysusers.service.d/10-bootc.conf && \
+    install -Dm644 /run/build-inputs/config/tmpfiles.d/99-display-manager.conf /usr/lib/tmpfiles.d/99-display-manager.conf && \
+    systemd-sysusers && \
     mkdir -vp /var/opt /var/usrlocal && \
     rm -rfv /opt /usr/local && \
     ln -vrs /var/opt /opt && \
     ln -vrs /var/usrlocal /usr/local && \
     systemctl enable post-install.timer spice-vdagentd.service && \
     systemctl --global enable oo7-daemon.service && \
-    systemctl enable greetd.service && \
-    systemctl disable getty@tty2.service && \
+    systemctl enable --force sddm.service && \
     systemctl mask systemd-remount-fs.service akmods-keygen@akmods-keygen.service && \
     if command -v restorecon >/dev/null 2>&1; then restorecon -RFv /etc/containers /etc/pki/containers; fi && \
     rm -f /usr/lib/sysimage/libdnf5/transaction_history.sqlite* && \
