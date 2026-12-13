@@ -229,29 +229,12 @@ sudo restorecon -R -v /var/lib/noctalia-greeter
 Depois saia e entre novamente (ou reinicie) para o greeter recriar o
 `sync.toml` com o rótulo correto.
 
-### Grupos do greetd e inicialização dos monitores
+### Grupos do greetd
 
-O greeter roda como o usuário `greetd` e precisa abrir os dispositivos DRM e de
-entrada. Os grupos `video`, `render` e `input` são adicionados pelo pacote
-`noctalia-greeter` do Copr, via
-`/usr/lib/sysusers.d/zz-noctalia-greeter.conf` (entrada `m greetd ...`), o que
-serve também para um Fedora comum no `%post` do RPM.
-
-No bootc o `systemd-sysusers.service` é pulado quando o `/etc` não precisa de
-atualização, e o `usermod` do build não alcança o `/etc` que já existe no
-disco. Por isso a imagem instala `config/systemd/greetd-groups.service`, que
-roda **antes do greetd** o mesmo comando validado manualmente:
-
-```ini
-ExecStart=/usr/bin/usermod -aG video,input,render greetd
-```
-
-Além disso, `config/systemd/greetd.service.d/10-nvidia.conf` (na imagem) faz o
-`greetd` subir depois do `nvidia-persistenced`/`nvidia-powerd` e esperar o
-`udevadm wait` terminar de inicializar `/dev/dri/card1`. Sem isso, o compositor
-do greeter pode tentar abrir o DRM enquanto o udev ainda o rotula como
-`xserver_misc_device_t`, levando um AVC do `systemd-logind` e entrando em
-“retry” sem GPU — o que atrasa a inicialização dos monitores no boot.
+O `usermod` do `Containerfile` adiciona o usuário `greetd` aos grupos `video`,
+`render` e `input` na imagem. O pacote `noctalia-greeter` do Copr também traz a
+definição em `/usr/lib/sysusers.d/zz-noctalia-greeter.conf`, o que cobre
+instalações em Fedora comum pelo `%post` do RPM.
 
 O antigo módulo `ly` e o ajuste de `session_log` foram removidos junto com o
 `ly`; o Noctalia Greeter usa o PAM do greetd, que já inclui `pam_oo7` para o

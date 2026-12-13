@@ -164,8 +164,6 @@ RUN test -f /run/build-inputs/security/cosign.pub || \
     install -Dm644 /run/build-inputs/config/greetd/greetd.toml /etc/greetd/config.toml && \
     install -Dm644 /run/build-inputs/config/noctalia-greeter/greeter.toml /usr/share/noctalia-greeter/greeter.toml && \
     install -Dm644 /run/build-inputs/config/tmpfiles.d/99-noctalia-greeter-config.conf /usr/lib/tmpfiles.d/99-noctalia-greeter-config.conf && \
-    install -Dm644 /run/build-inputs/config/systemd/greetd.service.d/10-nvidia.conf /usr/lib/systemd/system/greetd.service.d/10-nvidia.conf && \
-    install -Dm644 /run/build-inputs/config/systemd/greetd-groups.service /usr/lib/systemd/system/greetd-groups.service && \
     semanage fcontext -a -t xdm_var_lib_t '/var/lib/noctalia-greeter(/.*)?' 2>/dev/null || \
       semanage fcontext -m -t xdm_var_lib_t '/var/lib/noctalia-greeter(/.*)?' && \
     usermod -aG video,input,render greetd && \
@@ -175,7 +173,7 @@ RUN test -f /run/build-inputs/security/cosign.pub || \
     ln -vrs /var/usrlocal /usr/local && \
     systemctl enable post-install.timer spice-vdagentd.service && \
     systemctl --global enable oo7-daemon.service && \
-    systemctl enable greetd.service greetd-groups.service && \
+    systemctl enable greetd.service && \
     systemctl disable getty@tty2.service && \
     systemctl mask systemd-remount-fs.service akmods-keygen@akmods-keygen.service && \
     if command -v restorecon >/dev/null 2>&1; then restorecon -RFv /etc/containers /etc/pki/containers; fi && \
