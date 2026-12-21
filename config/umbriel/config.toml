@@ -1,0 +1,10 @@
+# Configuração padrão do Umbriel para todos os usuários.
+# O usuário pode sobrescrever em ~/.config/umbriel/config.toml.
+# Exemplo completo: /usr/share/umbriel/config.toml
+
+[general]
+autostart = ["noctalia", "copyq --start-server"]
+
+[input.keyboard]
+layout = "br"
+numlock_toggle = true

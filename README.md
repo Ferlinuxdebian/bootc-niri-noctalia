@@ -1,15 +1,15 @@
 # Fedora Bootc Imagem Personalizada
 
-Este repositório contém a definição da imagem de sistema operacional baseada em **Fedora 45**, construída com `bootc`. O sistema é imutável, voltado para uso desktop com suporte a drivers Nvidia, compositor **niri** e shell **Noctalia**, com o gerenciador de login **SDDM em Wayland**.
+Este repositório contém a definição da imagem de sistema operacional baseada em **Fedora 45**, construída com `bootc`. O sistema é imutável, voltado para uso desktop com suporte a drivers Nvidia, compositores **niri** e **Umbriel**, shell **Noctalia** e gerenciador de login **Atrium**.
 
 Além do `bootc`, a imagem utiliza o `bootc-base-imagectl` na etapa de rechunk do build para otimizar o processo de atualização, dividindo a imagem em camadas adicionais e reduzindo o volume de dados transferidos a cada update do bootc.
 
-Para preservar esse reaproveitamento, o `Containerfile` evita `dnf upgrade` completo na imagem final: as atualizações de pacotes vêm da tag flutuante `fedora-bootc:45` e apenas o kernel é atualizado, para manter o módulo akmods da NVIDIA alinhado ao kernel do estágio de build.
+Para preservar esse reaproveitamento, o `Containerfile` evita `dnf upgrade` completo na imagem final: as atualizações de pacotes vêm da tag flutuante `fedora-bootc:45` e apenas o kernel é atualizado, para manter o módulo akmods da NVIDIA alinhado ao kernel do estágio de build. As instalações e as configurações finais ficam no menor número de camadas possível, e os arquivos voláteis da base são isolados no rechunk.
 
 ## Arquitetura do Projeto
 
 - **Base:** [fedora-bootc](https://quay.io/repository/fedora/fedora-bootc) (Imagem OCI inicializável Oficial do projeto Fedora)
-- **Interface:** niri (Wayland) + Noctalia Shell; login via SDDM em Wayland (`tty1`)
+- **Interface:** niri e Umbriel (Wayland) + Noctalia Shell; login via Atrium (greeter GTK4 em Wayland com cage)
 - **Drivers:** Nvidia via repositório Negativo17, incluídos na imagem; os módulos carregam depois do `switch_root` (não vão no initramfs)
 - **Automação:** GitHub Actions com build diário às 01h16 (horário de Brasília)
 
@@ -21,12 +21,13 @@ Para preservar esse reaproveitamento, o `Containerfile` evita `dnf upgrade` comp
 ├── config/
 │   ├── nvidia/                   # driver NVIDIA (kargs, perfil e pacotes)
 │   ├── packages/                 # listas de pacotes do sistema e do desktop
-│   ├── sddm/                     # configuração do SDDM em Wayland
+│   ├── umbriel/                  # configuração padrão do Umbriel
+│   ├── yum.repos.d/              # repositórios COPR do Atrium e do Umbriel
 │   ├── skel/                     # configs de niri/kitty/script para novos usuários
-│   ├── sysusers.d/               # grupos do usuário sddm
+│   ├── sysusers.d/               # grupos do usuário atriumdm
 │   ├── system/                   # locale, vconsole e zram
 │   ├── systemd/                  # unidades systemd
-│   ├── tmpfiles.d/               # display-manager.service -> sddm
+│   ├── tmpfiles.d/               # display-manager.service -> atrium
 │   └── flatpak/                  # Flatpaks pré-instalados
 ├── security/                     # chaves e política de assinatura
 ├── docs/                         # documentação
@@ -42,13 +43,15 @@ Para preservar esse reaproveitamento, o `Containerfile` evita `dnf upgrade` comp
 | Arquivo | Função |
 |---|---|
 | `Containerfile` | Instruções de build da imagem (instalação de pacotes e drivers) |
-| `config/packages/pacotes_desktop` | Lista de pacotes relacionados à interface gráfica (niri, Noctalia, SDDM e afins) |
+| `config/packages/pacotes_desktop` | Lista de pacotes relacionados à interface gráfica (niri, Umbriel, Noctalia, Atrium e afins) |
 | `config/packages/pacotes_necessarios` | Lista de pacotes essenciais ao sistema, acrescida de pacotes de escolha pessoal |
 | `.github/workflows` | Arquivo `.yml` responsável pelo build automático via GitHub Actions |
-| `config/sddm/10-wayland.conf` | Config do SDDM: `DisplayServer=wayland` e tema `elarun` |
-| `config/sysusers.d/zz-sddm-groups.conf` | Adiciona `sddm` aos grupos `video`, `render` e `input` |
-| `config/systemd/systemd-sysusers.service.d/10-bootc.conf` | Força o `systemd-sysusers` no boot para criar o usuário `sddm` e os grupos base |
-| `config/tmpfiles.d/99-display-manager.conf` | Aponta `display-manager.service` para o `sddm.service` |
+| `config/yum.repos.d/fernando-debian-atrium.repo` | Repositório COPR do Atrium |
+| `config/yum.repos.d/fernando-debian-umbriel.repo` | Repositório COPR do Umbriel |
+| `config/sysusers.d/zz-atrium-groups.conf` | Adiciona `atriumdm` aos grupos `video`, `render` e `input` |
+| `config/systemd/systemd-sysusers.service.d/10-bootc.conf` | Força o `systemd-sysusers` no boot para criar o usuário `atriumdm` e os grupos base |
+| `config/tmpfiles.d/99-display-manager.conf` | Aponta `display-manager.service` para o `atrium.service` |
+| `config/umbriel/config.toml` | Config padrão do Umbriel em `/etc/xdg/umbriel/config.toml` (autostart do Noctalia/CopyQ e teclado `br`) |
 | `config/skel/.config/niri/config.kdl` | Config do niri para novos usuários (cópia do config da home; destino `~/.config/niri/config.kdl`) |
 | `config/skel/.config/kitty/kitty.conf` | Config do kitty para novos usuários (cópia do config da home) |
 | `config/skel/.config/kitty/current-theme.conf` | Tema atual do kitty para novos usuários |
@@ -65,6 +68,8 @@ Para preservar esse reaproveitamento, o `Containerfile` evita `dnf upgrade` comp
 | `security/registries.d/ghcr.yaml` | Descoberta das assinaturas cosign no GHCR |
 | `security/cosign.pub` | Chave pública usada para verificar a assinatura da imagem |
 | `security/keys/RPM-GPG-KEY-slaanesh` | Chave pública do repositório negativo17 |
+| `security/keys/RPM-GPG-KEY-copr-atrium` | Chave pública do COPR do Atrium |
+| `security/keys/RPM-GPG-KEY-copr-umbriel` | Chave pública do COPR do Umbriel |
 | `docs/` | Guias de instalação, assinatura, OSTree e rpm-ostree (veja a seção [Documentação](#documentação)) |
 
 ## Documentação
@@ -122,13 +127,13 @@ pacote mudou, o build aplica três mecanismos:
 - **Cache do akmods**: o workflow restaura `/var/cache/akmods` e o `akmods` roda
   sem `--force`, reaproveitando o kmod NVIDIA do mesmo kernel/driver.
 
-## NVIDIA e o login pelo SDDM
+## NVIDIA e o login pelo Atrium
 
 O `nvidia-kmod-common` do Negativo17 instala
 `/usr/lib/dracut/dracut.conf.d/99-nvidia.conf`, que mantém os módulos NVIDIA
 fora do initramfs por padrão.
 
-A imagem **não** força esses módulos no initramfs. O SDDM inicia o greeter em
+A imagem **não** força esses módulos no initramfs. O Atrium inicia o greeter em
 Wayland depois do `switch_root`, quando o `nvidia-drm` já carregou; por isso os
 módulos não precisam estar no initramfs. Isso deixa o initramfs bem menor e
 reduz o download dos upgrades.
@@ -144,42 +149,49 @@ Além disso, `config/nvidia/50-niri-application-profile.json` é instalado em
 documentação do niri para NVIDIA (`GLVidHeapReuseRatio = 0`), que evita o
 compositor acumular cerca de 1 GB de VRAM.
 
-## SDDM em Wayland
+## Atrium e Umbriel
 
-O gerenciador de login é o **SDDM**, rodando o greeter em Wayland com o
-`sddm-wayland-generic` (compositor Weston):
+O gerenciador de login é o **Atrium**, instalado do COPR
+[`fernando-debian/atrium`](https://copr.fedorainfracloud.org/coprs/fernando-debian/atrium/).
+O daemon roda em `atrium.service`, o greeter GTK4 abre em Wayland dentro do
+`cage` e as sessões são descobertas em `/usr/share/wayland-sessions`:
 
-- `sddm`, `sddm-wayland-generic` e `sddm-themes` vêm dos repositórios do Fedora.
-- `config/sddm/10-wayland.conf` define `DisplayServer=wayland` e o tema `elarun`.
-- `sddm-x11` e `xorg-x11-server-Xorg` **não** são instalados; o greeter não usa
-  Xorg. O pacote base `sddm` ainda depende de `xorg-x11-xinit` (utilitários
-  X11), mas nenhum servidor Xorg é iniciado.
-- A sessão `niri` aparece no SDDM; o Noctalia inicia pelo `config.kdl` do niri.
+- **Niri** (sessão padrão do projeto) e **Umbriel** aparecem no seletor do
+  greeter.
+- O **Umbriel** vem do COPR
+  [`fernando-debian/umbriel`](https://copr.fedorainfracloud.org/coprs/fernando-debian/umbriel/)
+  e usa a configuração padrão `config/umbriel/config.toml` instalada em
+  `/etc/xdg/umbriel/config.toml` (autostart do Noctalia/CopyQ e teclado `br`);
+  o usuário pode sobrescrever em `~/.config/umbriel/config.toml`.
+- O PAM do Atrium recebe `pam_oo7.so` em `auth` e `session` para desbloquear o
+  keyring no login, como o SDDM fazia.
+- No build, o `Containerfile` instala a política SELinux `atrium-local` e os
+  contextos `xdm_exec_t`/`xdm_var_lib_t` usados pelo Atrium no Fedora.
 
 ### Usuário e grupos no bootc
 
 O `/etc` do bootc é local e o `systemd-sysusers.service` padrão é pulado quando
 `ConditionNeedsUpdate=/etc` não é atendida. A imagem instala
 `config/systemd/systemd-sysusers.service.d/10-bootc.conf`, que limpa essas
-condições e faz o serviço rodar a cada boot. Assim o usuário `sddm`, os grupos
-base (`video`, `render`, `input`) e os grupos do greeter são criados no `/etc`
-da instalação.
+condições e faz o serviço rodar a cada boot. Assim o usuário `atriumdm`, os
+grupos base (`video`, `render`, `input`) e os grupos do greeter são criados no
+`/etc` da instalação.
 
-`config/sysusers.d/zz-sddm-groups.conf` adiciona o `sddm` aos grupos `video`,
-`render` e `input`.
+`config/sysusers.d/zz-atrium-groups.conf` adiciona o `atriumdm` aos grupos
+`video`, `render` e `input`.
 
 `config/tmpfiles.d/99-display-manager.conf` garante que
-`/etc/systemd/system/display-manager.service` aponte para o `sddm.service`,
-mesmo em instalações que ainda tinham o symlink antigo do greetd.
+`/etc/systemd/system/display-manager.service` aponte para o `atrium.service`,
+mesmo em instalações que ainda tinham o symlink antigo do SDDM/greetd.
 
 Para trocar uma instalação existente:
 
 ```bash
-sudo systemctl enable --force sddm.service
+sudo systemctl enable --force atrium.service
 sudo reboot
 ```
 
-O antigo `ly`, o greetd e o Noctalia Greeter não fazem parte da imagem.
+O antigo `ly`, o greetd, o Noctalia Greeter e o SDDM não fazem parte da imagem.
 
 ## Comandos de Manutenção
 

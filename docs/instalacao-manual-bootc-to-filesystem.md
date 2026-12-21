@@ -314,7 +314,7 @@ passo antes de desmontar.
 3. No primeiro boot, o `post-install.service` instala os Flatpaks listados em
    `config/flatpak/flatpaks.preinstall`. Isso exige rede e o usuário `fernando`
    existente, conforme a unidade deste projeto.
-4. Faça login pelo ly e entre na sessão niri.
+4. Faça login pelo Atrium e entre na sessão niri (ou Umbriel).
 
 Confira a instalação:
 

@@ -1,0 +1,10 @@
+[copr:copr.fedorainfracloud.org:fernando-debian:atrium]
+name=Copr repo for atrium owned by fernando-debian
+baseurl=https://download.copr.fedorainfracloud.org/results/fernando-debian/atrium/fedora-$releasever-$basearch/
+type=rpm-md
+skip_if_unavailable=True
+gpgcheck=1
+gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-copr-atrium
+repo_gpgcheck=0
+enabled=1
+enabled_metadata=1

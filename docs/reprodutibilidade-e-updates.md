@@ -148,7 +148,7 @@ build da base de forma não determinística.
 e do kmod NVIDIA, com `--reproducible`:
 
 ```dockerfile
-# depois de instalar kernel-modules-extra, kmod NVIDIA, niri, Noctalia, etc.
+# depois de instalar kernel-modules-extra, kmod NVIDIA, Atrium, Umbriel, niri, Noctalia, etc.
 RUN export SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH}" && \
     kver="$(rpm -q kernel-core --queryformat '%{VERSION}-%{RELEASE}.%{ARCH}')" && \
     dracut --force --reproducible --no-hostonly \

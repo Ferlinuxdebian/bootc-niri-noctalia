@@ -9,6 +9,8 @@ pelo sistema instalado.
 | `policy.json` | Política do `containers/image` que exige assinatura `sigstoreSigned` para a imagem deste repositório. |
 | `registries.d/ghcr.yaml` | Habilita a descoberta das assinaturas `.sig` no GHCR. |
 | `keys/RPM-GPG-KEY-slaanesh` | Chave pública do repositório negativo17, usada para validar os RPMs da NVIDIA. |
+| `keys/RPM-GPG-KEY-copr-atrium` | Chave pública do COPR `fernando-debian/atrium`. |
+| `keys/RPM-GPG-KEY-copr-umbriel` | Chave pública do COPR `fernando-debian/umbriel`. |
 
 ## O que NUNCA deve entrar aqui
 
